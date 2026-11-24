@@ -1,0 +1,63 @@
+set role authenticated;
+select set_config('request.jwt.claims','{"sub":"user_photo_a","email_verified":true}',false);
+do $$
+declare item jsonb:='{"id":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","typeId":"tshirt","name":"Photo shirt","color":"white","formality":"Casual","seasons":["Summer"],"pattern":"Solid","neckline":"Crew neck","sleeves":"Short sleeves"}';
+  op uuid:='11111111-aaaa-4aaa-8aaa-aaaaaaaaaaaa'; replacement uuid:='22222222-aaaa-4aaa-8aaa-aaaaaaaaaaaa'; abandoned uuid:='33333333-aaaa-4aaa-8aaa-aaaaaaaaaaaa'; hashes jsonb:=jsonb_build_object('original',repeat('a',64),'selected',repeat('a',64),'thumbnail',repeat('a',64)); receipt jsonb; n integer;
+begin
+  receipt:=public.prepare_photo_save(op,repeat('a',64),item,null,false,'original',hashes,'UTC');
+  if receipt->>'committed'<>'false' or exists(select 1 from public.wardrobe_items) then raise exception 'pending upload appeared as saved'; end if;
+  begin perform public.commit_photo_save(op); raise exception 'missing assets accepted'; exception when sqlstate 'P0001' then if sqlerrm<>'photo_assets_incomplete' then raise; end if; end;
+  insert into storage.objects(bucket_id,name) select 'wardrobe-photos','user_photo_a/'||op||'/'||name from unnest(array['source-upload.png','selected-upload.png','original.png','selected.png','thumbnail.png']) name;
+  perform public.set_photo_assets(op,hashes);
+  receipt:=public.commit_photo_save(op);
+  if receipt->>'committed'<>'true' or (select count(*) from public.wardrobe_items)<>1 then raise exception 'photo save failed'; end if;
+  if public.commit_photo_save(op)<>receipt then raise exception 'commit replay changed'; end if;
+  if public.prepare_photo_save(op,repeat('a',64),item,null,false,'original',hashes,'UTC')<>receipt then raise exception 'prepare replay changed'; end if;
+  begin perform public.prepare_photo_save(op,repeat('b',64),item,null,false,'original',hashes,'UTC'); raise exception 'payload reuse accepted'; exception when sqlstate 'P0001' then if sqlerrm<>'photo_payload_conflict' then raise; end if; end;
+  update storage.objects set name='user_photo_a/overwrite.png' where bucket_id='wardrobe-photos'; get diagnostics n=row_count;
+  if n<>0 then raise exception 'immutable active image overwritten'; end if;
+  delete from storage.objects where name='user_photo_a/'||op||'/selected.png'; get diagnostics n=row_count;
+  if n<>0 then raise exception 'active selected image deleted'; end if;
+  perform public.claim_photo_cleanup();
+  delete from storage.objects where name in ('user_photo_a/'||op||'/source-upload.png','user_photo_a/'||op||'/selected-upload.png');
+  perform public.finish_photo_cleanup(op);
+  if (select count(*) from storage.objects)<>3 or not exists(select 1 from public.photo_media where id=op) then raise exception 'staging cleanup removed active assets'; end if;
+  perform public.prepare_photo_save(replacement,repeat('b',64),item||'{"name":"Replacement"}',1,false,'cutout',hashes,'UTC');
+  begin perform public.commit_photo_save(replacement); raise exception 'incomplete replacement accepted'; exception when sqlstate 'P0001' then if sqlerrm<>'photo_assets_incomplete' then raise; end if; end;
+  if (select photo_id from public.wardrobe_items)<>op or (select revision from public.wardrobe_items)<>1 then raise exception 'failed replacement lost original'; end if;
+  insert into storage.objects(bucket_id,name) select 'wardrobe-photos','user_photo_a/'||replacement||'/'||name from unnest(array['original.png','selected.png','thumbnail.png']) name;
+  perform public.set_photo_assets(replacement,hashes); perform public.commit_photo_save(replacement);
+  if (select photo_id from public.wardrobe_items)<>replacement or (select revision from public.wardrobe_items)<>2 then raise exception 'replacement lost identity/version'; end if;
+  if not exists(select 1 from public.photo_cleanup where id=op and reason='replaced') then raise exception 'old media not queued'; end if;
+  perform public.claim_photo_cleanup(); delete from storage.objects where name like 'user_photo_a/'||op||'/%'; perform public.finish_photo_cleanup(op);
+  if exists(select 1 from public.photo_media where id=op) then raise exception 'old media retained after cleanup'; end if;
+  perform public.mutate_wardrobe_item(gen_random_uuid(),'remove',jsonb_build_object('id',item->>'id'),2,false,'UTC');
+  if exists(select 1 from public.wardrobe_items where photo_id is not null) or not exists(select 1 from public.photo_cleanup where id=replacement and reason='removed') then raise exception 'removal did not detach/queue photo'; end if;
+  perform public.claim_photo_cleanup(); delete from storage.objects where name like 'user_photo_a/'||replacement||'/%'; perform public.finish_photo_cleanup(replacement);
+  if exists(select 1 from public.photo_media) or not exists(select 1 from public.wardrobe_items where removed_at is not null) then raise exception 'cleanup lost historical item identity'; end if;
+  perform public.prepare_photo_save(abandoned,repeat('c',64),item||jsonb_build_object('id',gen_random_uuid()),null,true,'original',hashes,'UTC');
+  insert into storage.objects(bucket_id,name) values('wardrobe-photos','user_photo_a/'||abandoned||'/source-upload.png');
+  update public.photo_operations set expires_at=now()-interval '1 second' where id=abandoned;
+  begin insert into storage.objects(bucket_id,name) values('wardrobe-photos','user_photo_a/'||abandoned||'/selected-upload.png'); raise exception 'expired upload accepted'; exception when insufficient_privilege then null; end;
+  perform public.claim_photo_cleanup();
+  begin perform public.prepare_photo_save(abandoned,repeat('c',64),item,null,true,'original',hashes,'UTC'); raise exception 'cleaning revived'; exception when sqlstate 'P0001' then if sqlerrm<>'photo_cleanup_pending' then raise; end if; end;
+  delete from storage.objects where name like 'user_photo_a/'||abandoned||'/%'; perform public.finish_photo_cleanup(abandoned);
+  if exists(select 1 from public.photo_operations where id=abandoned) then raise exception 'abandoned photo draft metadata retained'; end if;
+end $$;
+select set_config('request.jwt.claims','{"sub":"user_photo_b","email_verified":true}',false);
+do $$ begin
+  if exists(select 1 from public.photo_operations) or exists(select 1 from public.photo_media) or exists(select 1 from storage.objects) then raise exception 'cross-account photo read'; end if;
+  begin perform public.commit_photo_save('11111111-aaaa-4aaa-8aaa-aaaaaaaaaaaa'); raise exception 'foreign photo commit'; exception when no_data_found then null; end;
+  begin insert into storage.objects(bucket_id,name) values('wardrobe-photos','user_photo_a/11111111-aaaa-4aaa-8aaa-aaaaaaaaaaaa/selected.png'); raise exception 'foreign path upload'; exception when insufficient_privilege then null; end;
+  begin insert into storage.objects(bucket_id,name) values('wardrobe-photos','user_photo_b/../../user_photo_a/selected.png'); raise exception 'path manipulation'; exception when insufficient_privilege then null; end;
+end $$;
+select set_config('request.jwt.claims','{"sub":"user_photo_b","email_verified":false}',false);
+do $$ begin
+  begin perform public.claim_photo_cleanup(); raise exception 'unverified photo access'; exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+set role anon;
+do $$ begin
+  begin perform public.commit_photo_save('11111111-aaaa-4aaa-8aaa-aaaaaaaaaaaa'); raise exception 'anonymous photo access'; exception when insufficient_privilege then null; end;
+end $$;
+reset role;
