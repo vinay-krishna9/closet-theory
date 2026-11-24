@@ -109,7 +109,13 @@ export async function wardrobeOperation(
       const items: AccountItem[] = data.items.map(accountItem);
       if (new Set(items.map((item) => item.id)).size !== items.length)
         return privateReply(502, { code: 'invalid_wardrobe_response' });
-      return privateReply(200, { ownerId: identity.userId, items });
+      return privateReply(200, {
+        ownerId: identity.userId,
+        items,
+        ...(typeof data.photoCleanupPending === 'boolean'
+          ? { photoCleanupPending: data.photoCleanupPending }
+          : {}),
+      });
     }
     if (!command) return privateReply(405, { code: 'method_not_allowed' });
     const { data, error, status } = await db

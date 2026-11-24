@@ -44,12 +44,14 @@ import { CatalogPicture } from '@/features/onboarding/catalog-picture';
 
 export function ItemEditor({
   initial,
+  photo,
   itemId,
   itemRevision,
   opener,
   onClose,
 }: {
   initial: Garment;
+  photo?: WardrobeItem['photo'];
   itemId?: string;
   itemRevision?: number;
   opener: HTMLElement | null;
@@ -210,6 +212,7 @@ export function ItemEditor({
           >
             <div className="item-editor-preview">
               <GarmentPhoto
+                photo={photo}
                 key={previewKey}
                 typeId={draft.typeId}
                 color={draft.color}
@@ -219,7 +222,11 @@ export function ItemEditor({
                 }
               />
               <p className="wardrobe-image-caption">
-                AI-generated sample · Representative details
+                {photo
+                  ? photo.variant === 'cutout'
+                    ? 'Your photo · Background removed'
+                    : 'Your photo · Original background'
+                  : 'AI-generated sample · Representative details'}
               </p>
             </div>
             <div className="item-editor-fields">
@@ -462,6 +469,7 @@ export function ItemEditor({
                       <div className="similarity-existing" key={item.id}>
                         <div className="similarity-photo">
                           <GarmentPhoto
+                            photo={item.photo}
                             typeId={item.typeId}
                             color={item.color}
                           />

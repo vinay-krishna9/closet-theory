@@ -29,6 +29,8 @@ type SharedWardrobe = Omit<
   pending: boolean;
   loaded: boolean;
   loadError: string;
+  refresh: () => Promise<boolean>;
+  photoCleanupPending?: boolean;
 };
 const Context = createContext<SharedWardrobe | null>(null);
 export const wardrobeErrors: Record<string, string> = {
@@ -65,6 +67,7 @@ export function useWardrobe(): SharedWardrobe {
       pending: false,
       loaded: visitor.persistence !== 'loading',
       loadError: '',
+      refresh: async () => true,
     }
   );
 }
@@ -96,6 +99,7 @@ function OwnerWardrobe({
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState('');
   const [pending, setPending] = useState(false);
+  const [photoCleanupPending, setPhotoCleanupPending] = useState(false);
   const [notice, announce] = useState('');
   const [filters, setFilters] = useState({ search: '', group: 'All clothing' });
   const [timezone] = useState(
@@ -142,6 +146,7 @@ function OwnerWardrobe({
       setItems(next);
       setLoaded(true);
       setLoadError('');
+      setPhotoCleanupPending(result.photoCleanupPending === true);
       return true;
     } catch (error) {
       if (alive.current && version === sequence.current) {
@@ -275,6 +280,8 @@ function OwnerWardrobe({
         pending,
         loaded,
         loadError,
+        refresh: reload,
+        photoCleanupPending,
         notice,
         announce,
         filters,

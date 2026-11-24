@@ -22,7 +22,11 @@ export type Garment = {
   neckline?: Neckline;
   sleeves?: Sleeves;
 };
-export type WardrobeItem = Garment & { id: string; revision?: number };
+export type WardrobeItem = Garment & {
+  id: string;
+  revision?: number;
+  photo?: { id: string; variant: 'original' | 'cutout' };
+};
 export function defaultGarment(typeId: TypeId): Garment {
   const type = getType(typeId);
   return {

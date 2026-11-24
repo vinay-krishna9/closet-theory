@@ -58,12 +58,16 @@ export function PhotoEditor({
   opener,
   onClose,
   onSave,
+  onReload,
+  loadError,
 }: {
   initial?: WardrobeItem;
   items: readonly WardrobeItem[];
   opener: HTMLElement | null;
   onClose: () => void;
   onSave: (input: PhotoSaveInput) => Promise<void>;
+  onReload?: () => Promise<boolean>;
+  loadError?: string;
 }) {
   const photo = usePhotoReview();
   const [draft, setDraft] = useState<Garment | null>(initial ?? null);
@@ -80,11 +84,18 @@ export function PhotoEditor({
   const [compare, setCompare] = useState(false),
     [different, setDifferent] = useState(false);
   const [matches, setMatches] = useState<readonly WardrobeItem[] | null>(null);
+  const [reviewTarget, setReviewTarget] = useState<string | null>(null);
+  const [replacement, setReplacement] = useState<WardrobeItem | null>(
+    initial ?? null,
+  );
   const file = useRef<HTMLInputElement>(null),
     summary = useRef<HTMLDivElement>(null);
   const colorTouched = useRef(!!initial),
     submitting = useRef(false),
-    identity = useRef({ id: initial?.id ?? '', operation: '' });
+    identity = useRef({
+      id: initial?.id ?? '',
+      operations: new Map<string, string>(),
+    });
   const type = draft ? getType(draft.typeId) : null;
   const typeId = draft?.typeId;
   useEffect(() => {
@@ -147,6 +158,7 @@ export function PhotoEditor({
   async function commit(
     target?: WardrobeItem,
     variant = photo.choice as PhotoChoice | 'catalog',
+    forceNew = false,
   ) {
     if (
       submitting.current ||
@@ -161,27 +173,59 @@ export function PhotoEditor({
     setSaving(true);
     setErrors([]);
     identity.current.id ||= crypto.randomUUID();
-    identity.current.operation ||= crypto.randomUUID();
+    const garment = {
+      ...draft,
+      name: draft.name.trim(),
+      formality: formality!,
+      seasons,
+    };
+    if (forceNew && replacement) {
+      identity.current.id = crypto.randomUUID();
+      setReplacement(null);
+    }
+    const effective = forceNew ? null : (target ?? replacement);
+    if (target && !forceNew) {
+      setReplacement(target);
+      identity.current.id = target.id;
+    }
+    const proposedId = effective?.id ?? identity.current.id;
+    const revision = effective?.revision ?? null;
+    const separate = revision === null && (different || forceNew);
+    const key = JSON.stringify([
+      proposedId,
+      garment,
+      revision,
+      separate,
+      variant,
+      photo.sourceUrl,
+      variant === 'cutout' ? photo.cutoutUrl : '',
+    ]);
+    const operationId =
+      identity.current.operations.get(key) ?? crypto.randomUUID();
+    identity.current.operations.set(key, operationId);
+    setReviewTarget(null);
     try {
       await onSave({
-        operationId: identity.current.operation,
-        id: target?.id ?? identity.current.id,
-        garment: {
-          ...draft,
-          name: draft.name.trim(),
-          formality: formality!,
-          seasons,
-        },
+        operationId,
+        id: proposedId,
+        garment,
         original: photo.source.blob,
         selected: photo.selected,
         variant,
-        expectedRevision: target?.revision ?? initial?.revision ?? null,
-        separate: different,
+        expectedRevision: revision,
+        separate,
       });
       photo.reset();
       setSaved(true);
       setMatches(null);
     } catch (error) {
+      const code =
+        error && typeof error === 'object' && 'code' in error ? error.code : '';
+      if (['photo_changed', 'photo_payload_conflict'].includes(String(code))) {
+        identity.current.operations.delete(key);
+        setReviewTarget(proposedId);
+      }
+      if (code === 'photo_similarity') setMatches([]);
       fail([
         error instanceof Error
           ? error.message
@@ -210,7 +254,7 @@ export function PhotoEditor({
       fail(invalid);
       return;
     }
-    const existing = similarItems(items, draft!, initial?.id);
+    const existing = similarItems(items, draft!, replacement?.id);
     if (existing.length && !different) {
       setMatches(existing);
       return;
@@ -218,7 +262,8 @@ export function PhotoEditor({
     void commit();
   }
   function another() {
-    identity.current = { id: '', operation: '' };
+    identity.current = { id: '', operations: new Map() };
+    setReplacement(null);
     colorTouched.current = false;
     setDraft(null);
     setGroup(null);
@@ -233,6 +278,11 @@ export function PhotoEditor({
     photo.status === 'processing' || photo.status === 'validating';
   const preview =
     !compare && photo.choice === 'cutout' ? photo.cutoutUrl : photo.sourceUrl;
+  const currentVersion = items.find((item) => item.id === reviewTarget);
+  const displayedMatches =
+    matches !== null && draft
+      ? similarItems(items, draft, replacement?.id)
+      : [];
   return (
     <Editor
       open
@@ -455,6 +505,46 @@ export function PhotoEditor({
                       </ul>
                     </div>
                   )}
+                  {loadError && (
+                    <section className="wardrobe-error">
+                      <p>{loadError} Your photo and tags are retained.</p>
+                      <Button
+                        variant="outline"
+                        onClick={() => {
+                          void onReload?.();
+                        }}
+                      >
+                        Reload saved wardrobe
+                      </Button>
+                    </section>
+                  )}
+                  {currentVersion && (
+                    <section
+                      className="similarity-panel"
+                      aria-label="Latest saved clothing"
+                    >
+                      <h3>Review the latest saved version</h3>
+                      <p>
+                        {currentVersion.name} ·{' '}
+                        {colors[currentVersion.color].name} ·{' '}
+                        {currentVersion.formality} ·{' '}
+                        {currentVersion.seasons.join(', ')}
+                      </p>
+                      <p>
+                        Your photo and draft are still here. Saving replaces the
+                        saved photo and details.
+                      </p>
+                      <Button
+                        disabled={!!loadError}
+                        variant="outline"
+                        onClick={() => {
+                          void commit(currentVersion);
+                        }}
+                      >
+                        Save my photo and draft over this version
+                      </Button>
+                    </section>
+                  )}
                   <PictorialOptions
                     legend="Group"
                     value={group ?? undefined}
@@ -565,7 +655,7 @@ export function PhotoEditor({
                       aria-label="Similar clothing"
                     >
                       <h3>You may already have this</h3>
-                      {matches.map((item) => (
+                      {displayedMatches.map((item) => (
                         <div key={item.id}>
                           <p>{item.name}</p>
                           <Button
@@ -594,7 +684,9 @@ export function PhotoEditor({
                       </label>
                       <Button
                         disabled={!different}
-                        onClick={() => void commit()}
+                        onClick={() =>
+                          void commit(undefined, photo.choice!, true)
+                        }
                       >
                         Add as a different garment
                       </Button>
@@ -614,7 +706,7 @@ export function PhotoEditor({
               </DialogClose>
               <Button
                 type="submit"
-                disabled={saving || !photo.selected}
+                disabled={saving || !photo.selected || !!currentVersion}
                 aria-busy={saving}
               >
                 {saving && <Spinner />}Save clothing

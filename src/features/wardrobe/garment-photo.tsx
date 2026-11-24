@@ -5,6 +5,8 @@ import { useEffect, useRef, useState } from 'react';
 import { ImageOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
+import { PrivateGarmentPhoto } from './private-photo';
+import type { PrivatePhoto } from './photo-contract';
 import {
   catalogImage,
   colors,
@@ -18,6 +20,7 @@ export type PhotoStatus = 'loading' | 'ready' | 'error';
 // Remount this component with a type/color key; stale loads cannot authorize Add.
 export function GarmentPhoto({
   typeId,
+  photo,
   color,
   onReady,
   onStatusChange,
@@ -26,6 +29,7 @@ export function GarmentPhoto({
   sizes = '(max-width: 359px) calc(100vw - 32px), (max-width: 767px) calc((100vw - 48px) / 2), (max-width: 1279px) 30vw, 300px',
 }: {
   typeId: TypeId;
+  photo?: PrivatePhoto;
   color: ColorId;
   onReady?: (ready: boolean) => void;
   onStatusChange?: (status: PhotoStatus) => void;
@@ -43,6 +47,15 @@ export function GarmentPhoto({
     };
   }, []);
   const label = `${colors[color].name} ${getType(typeId).name}, AI-generated sample`;
+  if (photo)
+    return (
+      <PrivateGarmentPhoto
+        photo={photo}
+        onReady={onReady}
+        onStatusChange={onStatusChange}
+        compact={compact}
+      />
+    );
   return (
     <div className="garment-photo" aria-busy={status === 'loading'}>
       {status === 'error' ? (
