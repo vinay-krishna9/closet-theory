@@ -138,6 +138,9 @@ export function PictorialOptions({
   errorId?: string;
 }) {
   const name = useId();
+  const controlled = multiple
+    ? values !== undefined || onValuesChange !== undefined
+    : value !== undefined || onChange !== undefined;
   const defaults =
     typeof defaultValue === 'string' ? [defaultValue] : defaultValue;
   return (
@@ -159,23 +162,21 @@ export function PictorialOptions({
               value={choice.value}
               disabled={disabled}
               checked={
-                multiple && values !== undefined
-                  ? values.includes(choice.value)
-                  : value !== undefined
-                    ? value === choice.value
-                    : undefined
-              }
-              defaultChecked={
-                value === undefined && values === undefined
-                  ? defaults.includes(choice.value)
+                controlled
+                  ? multiple
+                    ? (values ?? []).includes(choice.value)
+                    : value === choice.value
                   : undefined
               }
+              defaultChecked={
+                !controlled ? defaults.includes(choice.value) : undefined
+              }
               onChange={() => {
-                if (multiple && values)
+                if (multiple && onValuesChange)
                   onValuesChange?.(
-                    values.includes(choice.value)
+                    values?.includes(choice.value)
                       ? values.filter((value) => value !== choice.value)
-                      : [...values, choice.value],
+                      : [...(values ?? []), choice.value],
                   );
                 else onChange?.(choice.value);
               }}
