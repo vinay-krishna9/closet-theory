@@ -108,7 +108,7 @@ it('retains confirmed tags through removal/save failure and offers Add another o
     .fn()
     .mockRejectedValueOnce(new Error('Could not save. Retry safely.'))
     .mockResolvedValue(undefined);
-  render(
+  const view = render(
     <PhotoEditor items={[]} opener={null} onClose={vi.fn()} onSave={save} />,
   );
   fireEvent.change(screen.getByLabelText('Choose a photo'), {
@@ -135,6 +135,17 @@ it('retains confirmed tags through removal/save failure and offers Add another o
   ).not.toBeInTheDocument();
   expect(screen.getByLabelText('Garment name')).toHaveValue('My real shirt');
   expect(screen.getByRole('checkbox', { name: 'Summer' })).toBeChecked();
+  // The save committed remotely, but its response was lost and refresh now
+  // includes that item. Retry must replay it rather than show duplicate choices.
+  const attempted = save.mock.calls[0][0];
+  view.rerender(
+    <PhotoEditor
+      items={[{ ...attempted.garment, id: attempted.id, revision: 1 }]}
+      opener={null}
+      onClose={vi.fn()}
+      onSave={save}
+    />,
+  );
   fireEvent.click(screen.getByRole('button', { name: 'Save clothing' }));
   await screen.findByRole('button', { name: 'Add another' });
   expect(save).toHaveBeenCalledTimes(2);

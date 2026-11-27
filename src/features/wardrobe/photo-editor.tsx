@@ -85,6 +85,7 @@ export function PhotoEditor({
     [different, setDifferent] = useState(false);
   const [matches, setMatches] = useState<readonly WardrobeItem[] | null>(null);
   const [reviewTarget, setReviewTarget] = useState<string | null>(null);
+  const [attemptedId, setAttemptedId] = useState(initial?.id);
   const [replacement, setReplacement] = useState<WardrobeItem | null>(
     initial ?? null,
   );
@@ -189,6 +190,7 @@ export function PhotoEditor({
       identity.current.id = target.id;
     }
     const proposedId = effective?.id ?? identity.current.id;
+    setAttemptedId(proposedId);
     const revision = effective?.revision ?? null;
     const separate = revision === null && (different || forceNew);
     const key = JSON.stringify([
@@ -254,7 +256,14 @@ export function PhotoEditor({
       fail(invalid);
       return;
     }
-    const existing = similarItems(items, draft!, replacement?.id);
+    // A lost response can reveal our own just-committed item on refresh. Replay
+    // its receipt before asking about other similar garments; the server still
+    // enforces revision/hash checks if the draft changed.
+    const existing = similarItems(
+      items,
+      draft!,
+      replacement?.id ?? attemptedId,
+    );
     if (existing.length && !different) {
       setMatches(existing);
       return;
@@ -264,6 +273,7 @@ export function PhotoEditor({
   function another() {
     identity.current = { id: '', operations: new Map() };
     setReplacement(null);
+    setAttemptedId(undefined);
     colorTouched.current = false;
     setDraft(null);
     setGroup(null);
@@ -281,7 +291,7 @@ export function PhotoEditor({
   const currentVersion = items.find((item) => item.id === reviewTarget);
   const displayedMatches =
     matches !== null && draft
-      ? similarItems(items, draft, replacement?.id)
+      ? similarItems(items, draft, replacement?.id ?? attemptedId)
       : [];
   return (
     <Editor
