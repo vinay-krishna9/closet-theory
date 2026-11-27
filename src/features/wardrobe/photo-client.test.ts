@@ -46,6 +46,20 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
 });
+it('explains an ambiguous network failure with a retained-draft retry message', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockRejectedValue(new TypeError('Failed to fetch')),
+  );
+  await expect(
+    savePrivatePhoto(
+      input,
+      'owner-a',
+      async () => 'token',
+      new AbortController().signal,
+    ),
+  ).rejects.toThrow('Your photo and tags are retained; retry safely.');
+});
 it('stages immutable owner paths and only finalizes after both uploads, with memory-only authentication', async () => {
   const fetch = vi
     .fn()

@@ -42,16 +42,21 @@ const digest = async (blob: Blob) =>
     .map((x) => x.toString(16).padStart(2, '0'))
     .join('');
 async function post(path: string, body: unknown, signal: AbortSignal) {
-  const response = await fetch(path, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-    cache: 'no-store',
-    signal,
-  });
-  const value = await response.json();
-  if (!response.ok) throw new PhotoSaveError(value.code);
-  return value;
+  try {
+    const response = await fetch(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      cache: 'no-store',
+      signal,
+    });
+    const value = await response.json();
+    if (!response.ok) throw new PhotoSaveError(value.code);
+    return value;
+  } catch (error) {
+    if (error instanceof PhotoSaveError) throw error;
+    throw new PhotoSaveError('photo_unavailable');
+  }
 }
 export async function savePrivatePhoto(
   input: PhotoSaveInput,
