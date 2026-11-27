@@ -156,6 +156,8 @@ The later user-approved studio image revision supersedes this task's initial rea
 
 ## 7. M4 — Personal photo flow
 
+27 November 2026: linked #14/#15 local implementation is prepared on dependent feature branches under the [approved photo plan](PHOTO-flow-plan.md). Local processing/review, staged private server saving, replacement and cleanup are implemented with checked checkpoints. The new hosted photo migration, actual Storage/security/cache journeys and physical-phone acceptance are pending. Follow [manual setup and checks](../technical/private-photos.md); neither issue is complete from local evidence alone.
+
 ### PHOTO-01 — One-garment upload and review
 
 - Integrate the validated browser processor, orientation/metadata handling, preview and editable tags with group/type classification.

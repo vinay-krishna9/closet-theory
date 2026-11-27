@@ -150,6 +150,8 @@ ACCOUNT-02 uses `npm.cmd run test:import:db` for a disposable local PostgreSQL t
 
 Visitor-only use and CI need no service credentials. Account development uses the existing Clerk development instance and isolated Supabase test project described in `docs/technical/account-development.md`; keep actual credentials in ignored `.env.local` and never target production in tests. Keep documented commands and CI current, and record actual verification results before declaring completion.
 
+PHOTO-01/02 uses `npm.cmd run photos:prepare` before dev/build for checksum-pinned self-hosted processing assets. `npm.cmd run test:photos:db` uses the disposable local PostgreSQL/Storage simulation. `npm.cmd run test:photos:live -- --list` only discovers hosted journeys; execution requires the separately approved media fixture scope and applied migration documented in `docs/technical/private-photos.md`. Private photos and blob URLs remain in memory, outside visitor storage.
+
 ## Definition of done
 
 A feature is complete when:

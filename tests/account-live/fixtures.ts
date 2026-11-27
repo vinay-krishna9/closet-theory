@@ -2,6 +2,7 @@ import { createRequire } from 'node:module';
 import { readFile, writeFile, unlink } from 'node:fs/promises';
 import path from 'node:path';
 import { createClient } from '@supabase/supabase-js';
+import type { SupabaseClient } from '@supabase/supabase-js';
 
 const root = process.cwd();
 const nextEnv = createRequire(path.resolve(process.cwd(), 'package.json'))(
@@ -14,7 +15,12 @@ export type Fixture = {
   rowId: string;
   label: string;
 };
-export type Journal = { runId: string; dataStarted: boolean; users: Fixture[] };
+export type Journal = {
+  runId: string;
+  dataStarted: boolean;
+  photosStarted?: boolean;
+  users: Fixture[];
+};
 
 export function loadConfiguration() {
   nextEnv.loadEnvConfig(root, false, { info() {}, error() {} });
@@ -90,6 +96,83 @@ export async function saveJournal(journal: Journal) {
   await writeFile(journalPath, JSON.stringify(journal), { mode: 0o600 });
 }
 
+// Only called for journal-owned temporary accounts after explicit media approval.
+export async function cleanupPhotoFixtures(
+  client: SupabaseClient,
+  ownerId: string,
+) {
+  const removed = await client
+    .from('wardrobe_items')
+    .update({ removed_at: new Date().toISOString(), photo_id: null })
+    .eq('owner_id', ownerId)
+    .not('photo_id', 'is', null)
+    .retry(false);
+  if (removed.error)
+    throw new Error('Photo fixture removal failed; identity retained.');
+  const expired = await client
+    .from('photo_operations')
+    .update({ expires_at: '2000-01-01T00:00:00Z' })
+    .eq('owner_id', ownerId)
+    .eq('phase', 'pending')
+    .retry(false);
+  if (expired.error)
+    throw new Error('Photo fixture expiry failed; identity retained.');
+  const operations = await client
+    .from('photo_operations')
+    .select('id')
+    .eq('owner_id', ownerId)
+    .retry(false);
+  if (operations.error)
+    throw new Error('Photo fixture listing failed; identity retained.');
+  for (let pass = 0; pass < 20; pass++) {
+    const claimed = await client.rpc('claim_photo_cleanup').retry(false);
+    if (claimed.error || !Array.isArray(claimed.data))
+      throw new Error('Photo fixture claims failed.');
+    if (!claimed.data.length) break;
+    for (const entry of claimed.data as { id: string; staging: boolean }[]) {
+      if (!/^[0-9a-f-]{36}$/.test(entry.id))
+        throw new Error('Unexpected fixture path.');
+      const names = entry.staging
+        ? ['source-upload.png', 'selected-upload.png']
+        : [
+            'original.png',
+            'selected.png',
+            'thumbnail.png',
+            'source-upload.png',
+            'selected-upload.png',
+          ];
+      const result = await client.storage
+        .from('wardrobe-photos')
+        .remove(names.map((name) => `${ownerId}/${entry.id}/${name}`));
+      if (
+        result.error ||
+        (
+          await client
+            .rpc('finish_photo_cleanup', { p_id: entry.id })
+            .retry(false)
+        ).error
+      )
+        throw new Error('Photo fixture cleanup failed; journal retained.');
+    }
+  }
+  for (const operation of operations.data) {
+    const remaining = await client.storage
+      .from('wardrobe-photos')
+      .list(`${ownerId}/${operation.id}`);
+    if (remaining.error || remaining.data?.length)
+      throw new Error('Fixture media remains; identity retained.');
+  }
+  for (const table of ['photo_cleanup', 'photo_media', 'photo_operations']) {
+    const result = await client
+      .from(table)
+      .delete()
+      .eq('owner_id', ownerId)
+      .retry(false);
+    if (result.error)
+      throw new Error('Fixture media rows remain; journal retained.');
+  }
+}
+
 export async function cleanupFixtures() {
   let journal: Journal;
   try {
@@ -114,6 +197,7 @@ export async function cleanupFixtures() {
       );
       if (payload.email_verified !== true)
         throw new Error('Verification claim required for fixture cleanup.');
+      if (journal.photosStarted) await cleanupPhotoFixtures(client, fixture.id);
       for (const table of [
         'wardrobe_mutations',
         'visitor_import_items',

@@ -17,6 +17,8 @@ BUILD-01/02 provide the shared foundation and VISITOR-01 adds the real quick-add
 
 ## Where information belongs
 
+[PHOTO-01/02](plans/PHOTO-flow-plan.md) records the approved linked #14/#15 plan, local checkpoints and actual verification. [Private photo setup](technical/private-photos.md) owns the unapplied hosted migration, lifecycle/retention details, pending fixture authorization and manual browser checks. [Processing provenance](assets/photo-processing.md) owns runtime/model versions, checksums and notices. Hosted media isolation/cache and physical-phone evidence remain pending.
+
 [Account development setup](technical/account-development.md) records the real app's configuration, versioned migration, approved development setup and browser/security verification evidence. Its #11 foundation is verified; wardrobe import/sync and account outfit paging follow separately.
 
 The [VISITOR-01 completion record](records/VISITOR-01.md) owns delivered behavior and checks. [Catalog assets](assets/catalog-assets.md) owns studio provenance, earlier photographic terms and recoloring. Browser persistence and recovery are recorded in [VISITOR-02](records/VISITOR-02-plan.md).
