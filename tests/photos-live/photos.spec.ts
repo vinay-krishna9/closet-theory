@@ -54,6 +54,16 @@ async function signIn(page: Page, index = 0) {
   });
   await expect(page).toHaveURL(/\/profile(?:[?#].*)?$/);
 }
+async function browserToken(page: Page, index = 0) {
+  await signIn(page, index);
+  return page.evaluate(async () =>
+    (
+      window as unknown as {
+        Clerk: { session: { getToken: () => Promise<string> } };
+      }
+    ).Clerk.session.getToken(),
+  );
+}
 async function begin(
   request: APIRequestContext,
   token: string,
@@ -178,9 +188,10 @@ test('upload editor retains a failed draft, retries a lost save response and rel
 
 test('partial replacement preserves the old image; successful replacement and removal clean private assets', async ({
   playwright,
+  page,
 }) => {
   const user = (await readJournal()).users[0],
-    token = await tokenFor(user.id);
+    token = await browserToken(page);
   const request = await playwright.request.newContext();
   try {
     const first = await begin(request, token, user.id);
@@ -280,9 +291,16 @@ test('partial replacement preserves the old image; successful replacement and re
 
 test('Storage and server deny foreign paths, overwrites, anonymous, altered and genuinely expired tokens', async ({
   playwright,
+  browser,
+  page,
+  baseURL,
 }) => {
-  const users = (await readJournal()).users,
-    tokens = await Promise.all(users.map((user) => tokenFor(user.id)));
+  const users = (await readJournal()).users;
+  const peerContext = await browser.newContext({ baseURL });
+  const tokens = [
+    await browserToken(page),
+    await browserToken(await peerContext.newPage(), 1),
+  ];
   const request = await playwright.request.newContext(); // No valid cookies can mask a bad token.
   try {
     const first = await begin(request, tokens[0], users[0].id);
@@ -436,6 +454,7 @@ test('Storage and server deny foreign paths, overwrites, anonymous, altered and 
     ).toBeNull();
   } finally {
     await request.dispose();
+    await peerContext.close();
   }
 });
 
@@ -444,7 +463,7 @@ test('sign-out, account switch, refresh and back navigation cannot display the p
   playwright,
 }) => {
   const user = (await readJournal()).users[0],
-    token = await tokenFor(user.id);
+    token = await browserToken(page);
   const request = await playwright.request.newContext();
   let operation: Awaited<ReturnType<typeof begin>>;
   try {
@@ -456,7 +475,6 @@ test('sign-out, account switch, refresh and back navigation cannot display the p
   } finally {
     await request.dispose();
   }
-  await signIn(page);
   await page.goto('/wardrobe');
   await expect(
     page.getByRole('img', {

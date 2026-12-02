@@ -1,12 +1,12 @@
 # Private photo setup and checks
 
-PHOTO-01/02 (#14/#15) is implemented locally on `feat/15-private-photos`, stacked on `feat/14-photo-review`. The hosted photo migration and actual Storage/security/cache journeys are still pending. Do not mark either issue complete from local evidence alone. See the [approved plan and verification record](../plans/PHOTO-flow-plan.md) and [model provenance](../assets/photo-processing.md).
+PHOTO-01/02 (#14/#15) is implemented on `feat/15-private-photos`, stacked on `feat/14-photo-review`. The user-applied test-project migration is working, and all eight explicitly approved desktop/mobile service-backed journeys passed with fixture cleanup. The user confirmed the manual flow and deferred physical-phone checks until deployment; those remain release acceptance work. See the [approved plan and verification record](../plans/PHOTO-flow-plan.md) and [model provenance](../assets/photo-processing.md).
 
 ## Manual Supabase setup
 
 Target only the user-designated disposable test project **`aghsipccmufzdtqwzxey`**. Its dashboard's main/production label does not authorize changes to another project. Existing Clerk integration, verified-email claim, publishable key and the three applied account/import/wardrobe migrations stay prerequisites. No new environment secret or Supabase Auth provider is required.
 
-When ready to authorize this setup:
+The named test project already has this setup. Do not rerun it there. For a separately authorized new environment:
 
 1. Open that project's **SQL Editor**, then **New query**.
 2. Paste the entire [202611240001_private_photos.sql migration](../../supabase/migrations/202611240001_private_photos.sql). Run it once, including its `begin`/`commit`. Do not rerun the previous migrations or manually create the bucket first.
@@ -53,4 +53,4 @@ npm.cmd run test:photos:live
 Remove-Item Env:PHOTO_TEST_FIXTURES_APPROVED
 ```
 
-The environment flag is an execution guard, not a substitute for authorization. Existing isolated-project/Clerk-development configuration guards still apply. No hosted photo suite has run yet; #4's media/cache acceptance and #20's release gate remain open.
+The environment flag is an execution guard, not a substitute for authorization. Existing isolated-project/Clerk-development configuration guards still apply. The approved run passed all eight journeys in 5.4 minutes and removed its temporary media, rows, accounts and journal. Valid app API probes use browser-issued tokens with the permitted origin; altered/expired probes use independent cookie-free request contexts. The actual tests verify private/no-store reads and no prior-owner photo after account switching/refresh/back navigation. This is Chromium evidence, not proof for every browser's cache behavior. Physical Android/iPhone, first-network/memory/quality and assistive-technology checks remain deferred release work.
