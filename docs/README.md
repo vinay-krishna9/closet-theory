@@ -17,6 +17,8 @@ BUILD-01/02 provide the shared foundation and VISITOR-01 adds the real quick-add
 
 ## Where information belongs
 
+[FEEDBACK-01](plans/FEEDBACK-01-plan.md) records approved #16 persistence, ranking/paging and controls checkpoints. [Outfit preference setup](technical/outfit-preferences.md) owns its unapplied migration, safe-retry/retention behavior, manual browser checks and pending service-fixture approval. Local tests do not establish hosted completion.
+
 [PHOTO-01/02](plans/PHOTO-flow-plan.md) records the approved linked #14/#15 plan, checkpoints and eight passing real-service desktop/mobile journeys with fixture cleanup. [Private photo setup](technical/private-photos.md) owns the applied test migration, lifecycle/retention details and manual browser checks. [Processing provenance](assets/photo-processing.md) owns runtime/model versions, checksums and notices. The user deferred physical-phone evidence until deployment; #21 tracks it explicitly.
 
 [Account development setup](technical/account-development.md) records the real app's configuration, versioned migration, approved development setup and browser/security verification evidence. Its #11 foundation is verified; wardrobe import/sync and account outfit paging follow separately.

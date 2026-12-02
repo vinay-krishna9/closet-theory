@@ -180,6 +180,8 @@ The later user-approved studio image revision supersedes this task's initial rea
 
 ### FEEDBACK-01 — Three-state outfit preference
 
+2 December 2026: implementation approved and prepared locally on `feat/16-outfit-preferences`, with checked persistence, ranking/paging and controls checkpoints. The new hosted migration and service fixtures are not applied/authorized. See [execution evidence](FEEDBACK-01-plan.md) and [setup/manual checks](../technical/outfit-preferences.md); account-control browser/visual acceptance remains pending that setup.
+
 - Persist favorite/neutral/disliked against owner-scoped stable combination identity; expose Heart and CircleSlash controls.
 - Favorite first, neutral next; disliked hidden unless revealed last. Check eligibility before grouping.
 - **Acceptance:** neutral is default; selected feedback clears on reactivation; regeneration preserves preference; failed writes reconcile UI; removed garments never return through favorites. No separate favorite flag or stars.
