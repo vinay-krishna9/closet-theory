@@ -4,6 +4,8 @@ A personal stylist app for outfits from clothes you already own. BUILD-01/02 sup
 
 ## Local setup
 
+PHOTO-01/02 (#14/#15) adds account-only one-garment upload/review, local background removal with explicit original fallback, private staged saving and retryable media cleanup. The user-applied test-project migration and all eight approved real Storage/security/cache journeys passed; temporary fixtures were cleaned up. Physical-phone verification is deferred by the user until deployment and tracked in #21. Follow [private photo setup and browser checks](docs/technical/private-photos.md); do not rerun migrations in the configured test project. `npm.cmd run dev` and `build` prepare checksum-pinned self-hosted model/runtime assets; first setup needs access to the model release. See [processing provenance](docs/assets/photo-processing.md).
+
 OUTFITS-02 (#31) connects `/outfits` to the verified account's saved wardrobe: the best 10 outfit options at most, with six initially and Show more for up to four additional results. Visitors keep three. No new migration or dependency is needed beyond the applied account/wardrobe setup. See [implementation evidence and manual checks](docs/plans/OUTFITS-02-plan.md).
 
 WARDROBE-01 (#13) connects the existing catalog, wardrobe and editor to owner-scoped account persistence. The user applied its development migration manually and confirmed CRUD/reload and second-context sync. All eight approved hosted desktop/mobile wardrobe journeys passed and fixtures were cleaned up; see the [implementation, setup and manual checks](docs/plans/WARDROBE-01-plan.md). Account outfit paging is implemented by OUTFITS-02 (#31).
@@ -25,22 +27,25 @@ Visitor-only use and CI require no service credentials. With the approved develo
 
 ## Commands
 
-| Command                       | Purpose                                                                    |
-| ----------------------------- | -------------------------------------------------------------------------- |
-| `npm.cmd ci`                  | Install exact versions from the root npm lockfile                          |
-| `npm.cmd run dev`             | Start local development on loopback port 3000                              |
-| `npm.cmd run format`          | Apply Prettier formatting                                                  |
-| `npm.cmd run format:check`    | Check formatting without modifying files                                   |
-| `npm.cmd run lint`            | Run ESLint with Next.js and TypeScript rules; warnings fail                |
-| `npm.cmd run lint:fix`        | Apply ESLint's available automatic fixes                                   |
-| `npm.cmd run typecheck`       | Run strict TypeScript checks                                               |
-| `npm.cmd test`                | Run Vitest/React Testing Library component tests once                      |
-| `npm.cmd run test:watch`      | Run component tests in watch mode                                          |
-| `npm.cmd run check`           | Run format check, lint, types and component tests                          |
-| `npm.cmd run build`           | Create the production build                                                |
-| `npm.cmd start`               | Serve the existing production build on loopback port 3000                  |
-| `npm.cmd run test:e2e`        | Run Playwright against its own local production server on port 4174        |
-| `npm.cmd run catalog:prepare` | Regenerate catalog color images and provenance manifest from local sources |
+| Command                                  | Purpose                                                                           |
+| ---------------------------------------- | --------------------------------------------------------------------------------- |
+| `npm.cmd ci`                             | Install exact versions from the root npm lockfile                                 |
+| `npm.cmd run dev`                        | Start local development on loopback port 3000                                     |
+| `npm.cmd run format`                     | Apply Prettier formatting                                                         |
+| `npm.cmd run format:check`               | Check formatting without modifying files                                          |
+| `npm.cmd run lint`                       | Run ESLint with Next.js and TypeScript rules; warnings fail                       |
+| `npm.cmd run lint:fix`                   | Apply ESLint's available automatic fixes                                          |
+| `npm.cmd run typecheck`                  | Run strict TypeScript checks                                                      |
+| `npm.cmd test`                           | Run Vitest/React Testing Library component tests once                             |
+| `npm.cmd run test:watch`                 | Run component tests in watch mode                                                 |
+| `npm.cmd run check`                      | Run format check, lint, types and component tests                                 |
+| `npm.cmd run build`                      | Create the production build                                                       |
+| `npm.cmd start`                          | Serve the existing production build on loopback port 3000                         |
+| `npm.cmd run test:e2e`                   | Run Playwright against its own local production server on port 4174               |
+| `npm.cmd run catalog:prepare`            | Regenerate catalog color images and provenance manifest from local sources        |
+| `npm.cmd run photos:prepare`             | Prepare checksum-pinned model and matching runtime assets (also before dev/build) |
+| `npm.cmd run test:photos:db`             | Check photo transactions/RLS in a disposable local PostgreSQL container           |
+| `npm.cmd run test:photos:live -- --list` | Discover hosted photo journeys without creating fixtures                          |
 
 For a full local verification:
 
@@ -76,11 +81,13 @@ src/features/design-review/  Isolated sample screens; no real wardrobe data
 src/features/onboarding/   Public catalog configuration and quick-add UI
 src/features/wardrobe/     Visitor state, selection rules, garment cards and editor
 src/features/outfits/      Visitor allowance, worker lifecycle, composition cards and filters
-src/lib/images/            Deterministic catalog recoloring, separate from outfit rules
+src/lib/images/            Catalog recoloring, photo validation/sanitization and browser color detection
 src/lib/outfits/           Pure matching, ranking, reasons, stable identity and paging
 src/lib/utils.ts          Shared class merging for UI controls
 src/styles/               Global fonts/base styles, tokens and shared component styles
 public/catalog/           Studio sources, masks, color variants, provenance and earlier photo credits
+public/processing/        Generated self-hosted model/runtime assets, ignored by Git
+public/notices/           Retained model/runtime license notices
 scripts/                  Reproducible local catalog asset preparation
 tests/setup.ts            Component-test setup and cleanup
 tests/e2e/                Playwright journeys
@@ -127,4 +134,4 @@ Use the [documentation index](docs/README.md) for document ownership, current de
 - [VISITOR-01 implementation and verification](docs/records/VISITOR-01.md), [VISITOR-03 execution plan](docs/records/VISITOR-03-plan.md) and [catalog photo credits](docs/assets/catalog-assets.md)
 - Background-removal experiment: [prototype branch](https://github.com/vinay-krishna9/closet-theory/tree/spike/01-browser-background-removal), [recorded findings](https://github.com/vinay-krishna9/closet-theory/blob/70eec67e429787632a893405c0992c8a06f487a5/docs/spikes/SPIKE-01.md). Its code is not merged into the application; local photos and downloaded artifacts remain ignored.
 
-SPIKE-02 will validate Clerk/Supabase owner isolation after visitor features and before account/private-data features. Outstanding physical-mobile image-processing checks remain a gate for personal-photo work. Neither integration is verified by this scaffold.
+SPIKE-02 (#4) retains the remaining real private-media/cache checks as a release gate. Account row isolation is verified; PHOTO-02 supplies the pending media evidence. Physical-mobile image-processing checks remain outstanding. See the [linked photo plan](docs/plans/PHOTO-flow-plan.md).

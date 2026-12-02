@@ -13,6 +13,7 @@ type Account = {
   verified: boolean;
   email: string;
   logout: () => Promise<void>;
+  getToken: () => Promise<string | null>;
 };
 const Context = createContext<Account>({
   enabled: false,
@@ -21,6 +22,7 @@ const Context = createContext<Account>({
   verified: false,
   email: '',
   logout: async () => {},
+  getToken: async () => null,
 });
 export const useAccount = () => useContext(Context);
 
@@ -39,6 +41,7 @@ function Runtime({ children }: { children: ReactNode }) {
         userId: user?.id ?? null,
         verified: user?.primaryEmailAddress?.verification.status === 'verified',
         email: user?.primaryEmailAddress?.emailAddress ?? '',
+        getToken: async () => (await clerk.session?.getToken()) ?? null,
         logout: async () => {
           // Clerk may navigate before its promise settles. Clear private drafts
           // and notify other tabs before handing control to the provider.

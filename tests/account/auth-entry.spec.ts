@@ -53,6 +53,7 @@ test('signed-out and invalid-token main-app requests reveal no account data', as
     '/api/account/session',
     '/api/account/profile',
     '/api/account/wardrobe',
+    '/api/account/photos/11111111-1111-4111-8111-111111111111?owner=user_other&variant=thumbnail',
   ]) {
     expect((await request.get(path)).status()).toBe(401);
     const altered = await request.get(path, {
@@ -76,6 +77,18 @@ test('signed-out and invalid-token main-app requests reveal no account data', as
     {},
     { Authorization: 'Bearer deliberately-altered.fixture.token' },
   ] as Record<string, string>[]) {
+    for (const path of [
+      '/api/account/photos',
+      '/api/account/photos/finish',
+      '/api/account/photos/cleanup',
+    ]) {
+      const photo = await request.post(path, {
+        headers,
+        data: { expectedOwner: 'user_other' },
+      });
+      expect([401, 403]).toContain(photo.status());
+      expect(photo.headers()['cache-control']).toContain('no-store');
+    }
     const outfits = await request.post('/api/account/outfits', {
       headers,
       data: {

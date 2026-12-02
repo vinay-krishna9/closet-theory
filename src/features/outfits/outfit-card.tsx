@@ -28,6 +28,7 @@ export function OutfitCard({
         {garments.map(({ slot, item }) => (
           <div key={item.id} className={`outfit-slot outfit-slot-${slot}`}>
             <GarmentPhoto
+              photo={item.photo}
               key={`${item.id}-${item.typeId}-${item.color}`}
               typeId={item.typeId}
               color={item.color}
@@ -67,8 +68,9 @@ export function OutfitCard({
           </ul>
         </details>
         <p className="wardrobe-image-caption">
-          AI-generated catalog samples. Confirmed details may differ from the
-          images.
+          {garments.some(({ item }) => item.photo)
+            ? 'Your private garment photos; any catalog samples are representative.'
+            : 'AI-generated catalog samples. Confirmed details may differ from the images.'}
         </p>
       </div>
     </article>

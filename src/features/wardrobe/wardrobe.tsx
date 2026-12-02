@@ -24,6 +24,7 @@ import {
 } from './data-notice';
 import { ItemEditor } from './item-editor';
 import { GarmentPhoto } from './garment-photo';
+import { PhotoActions } from './photo-actions';
 
 export function Wardrobe() {
   const removalOpener = useRef<HTMLElement | null>(null);
@@ -84,7 +85,10 @@ export function Wardrobe() {
             Good style starts with what’s already yours.
           </p>
         </div>
-        {add}
+        <div className="similarity-actions">
+          {add}
+          <PhotoActions />
+        </div>
       </div>
       <p className="wardrobe-inline-note">
         {mode === 'account' ? 'Synced wardrobe' : 'Visitor wardrobe'} ·{' '}
@@ -166,6 +170,7 @@ export function Wardrobe() {
                 aria-label={item.name}
               >
                 <GarmentPhoto
+                  photo={item.photo}
                   key={`${item.typeId}:${item.color}`}
                   typeId={item.typeId}
                   color={item.color}
@@ -177,9 +182,14 @@ export function Wardrobe() {
                   {getType(item.typeId).name} · {item.formality}
                 </p>
                 <p className="wardrobe-image-caption">
-                  AI-generated sample · Representative details
+                  {item.photo
+                    ? item.photo.variant === 'cutout'
+                      ? 'Your photo · Background removed'
+                      : 'Your photo · Original background'
+                    : 'AI-generated sample · Representative details'}
                 </p>
                 <div className="garment-actions">
+                  <PhotoActions item={item} />
                   <Button
                     variant="outline"
                     disabled={pending}
@@ -214,6 +224,7 @@ export function Wardrobe() {
       {editor && (
         <ItemEditor
           initial={editor.item}
+          photo={editor.item.photo}
           itemId={editor.item.id}
           itemRevision={editor.item.revision}
           opener={editor.opener}
@@ -249,6 +260,12 @@ export function Wardrobe() {
               ? 'Its identity is retained for history; it will not appear in future suggestions.'
               : 'The shared catalog photo remains available.'}
           </DialogDescription>
+          {removal?.item.photo && (
+            <p className="wardrobe-help">
+              Its private photos will be deleted. If cleanup cannot finish, a
+              notice will let you retry.
+            </p>
+          )}
           {removeError && (
             <p role="alert" className="wardrobe-error">
               {removeError}

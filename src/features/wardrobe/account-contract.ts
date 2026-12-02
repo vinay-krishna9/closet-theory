@@ -28,9 +28,22 @@ export function accountItem(value: unknown): AccountItem {
     !operationIdPattern.test(raw.id)
   )
     throw new Error('Invalid account clothing');
-  const { revision, ...garment } = raw;
+  const { revision, photo, ...garment } = raw;
+  if (
+    photo !== undefined &&
+    (!photo ||
+      typeof photo !== 'object' ||
+      typeof (photo as Record<string, unknown>).id !== 'string' ||
+      !operationIdPattern.test((photo as Record<string, string>).id) ||
+      !['original', 'cutout'].includes(
+        (photo as Record<string, string>).variant,
+      ) ||
+      Object.keys(photo).sort().join(',') !== 'id,variant')
+  )
+    throw new Error('Invalid private photo');
   return {
     ...canonicalImportItems([garment])[0],
     revision: revision as number,
+    ...(photo ? { photo: photo as NonNullable<WardrobeItem['photo']> } : {}),
   };
 }

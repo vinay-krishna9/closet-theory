@@ -9,6 +9,7 @@ import {
   VisitorStorageNotice,
 } from './visitor-storage-notice';
 import { useWardrobe } from './account-provider';
+import { PhotoCleanupNotice } from './photo-actions';
 
 export function WardrobeDataNotice() {
   const wardrobe = useWardrobe();
@@ -17,6 +18,7 @@ export function WardrobeDataNotice() {
     <>
       <VisitorImportNotice />
       <VisitorImportRecovery />
+      <PhotoCleanupNotice />
       {wardrobe.loadError && (
         <section className="wardrobe-help" aria-label="Account sync">
           <p role="alert">{wardrobe.loadError}</p>

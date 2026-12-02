@@ -94,17 +94,32 @@ try {
   sql(`create role anon; create role authenticated; create schema auth;
 create function auth.jwt() returns jsonb language sql stable as 'select current_setting(''request.jwt.claims'',true)::jsonb';
 grant usage on schema auth,public to authenticated,anon; grant execute on function auth.jwt() to authenticated,anon;`);
+  if (process.argv.includes('--photos'))
+    sql(`create schema storage;
+create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
+create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text,name text,unique(bucket_id,name));
+alter table storage.objects enable row level security; alter table storage.objects force row level security;
+grant usage on schema storage to authenticated,anon; grant select,insert,update,delete on storage.objects to authenticated;`);
   for (const file of [
     '202611230001_account_foundation.sql',
     '202611230002_visitor_import.sql',
     ...(process.argv.includes('--wardrobe')
       ? ['202611230003_synced_wardrobe.sql']
       : []),
+    ...(process.argv.includes('--photos')
+      ? ['202611240001_private_photos.sql']
+      : []),
   ])
     sql(readFileSync(`supabase/migrations/${file}`, 'utf8'));
   sql(readFileSync('tests/integration/visitor-import.sql', 'utf8'));
   if (process.argv.includes('--wardrobe'))
     sql(readFileSync('tests/integration/synced-wardrobe.sql', 'utf8'));
+  if (process.argv.includes('--photos')) {
+    sql(readFileSync('tests/integration/private-photos.sql', 'utf8'));
+    console.log(
+      'Local photo transaction, lifecycle, Storage-policy simulation and owner checks passed (not hosted Storage API evidence).',
+    );
+  }
   const item = {
     id: 'concurrent-selection',
     typeId: 'sneakers',
