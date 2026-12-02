@@ -102,8 +102,12 @@ test('failed writes preserve edits and retry saves the latest wardrobe', async (
       blocked = false;
     });
     Storage.prototype.setItem = function (name, value) {
-      if (name === key && blocked)
+      if (name === key && blocked) {
+        (
+          window as unknown as { lastFailedWardrobeWrite: string }
+        ).lastFailedWardrobeWrite = value;
         throw new DOMException('full', 'QuotaExceededError');
+      }
       return write.call(this, name, value);
     };
   }, key);
@@ -123,6 +127,18 @@ test('failed writes preserve edits and retry saves the latest wardrobe', async (
     .getByRole('textbox', { name: 'Garment name' })
     .fill('Retained tee');
   await page.getByRole('button', { name: 'Save changes' }).click();
+  // Wait until the latest edited payload actually fails to persist before
+  // restoring storage. Otherwise its queued automatic save can succeed first,
+  // legitimately removing Retry saving before the test clicks it.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          (window as unknown as { lastFailedWardrobeWrite?: string })
+            .lastFailedWardrobeWrite ?? '',
+      ),
+    )
+    .toContain('Retained tee');
   await page.evaluate(() => window.dispatchEvent(new Event('allow-storage')));
   await page.getByRole('button', { name: 'Retry saving' }).click();
   await expect(page.getByText(/saved in this browser only/)).toBeVisible();
