@@ -7,6 +7,24 @@ export type SavedPreference = {
   revision: number;
 };
 export type PreferenceMap = Record<string, SavedPreference>;
+export function checkedPreferences(value: unknown): PreferenceMap {
+  if (!value || typeof value !== 'object' || Array.isArray(value))
+    throw new Error('Invalid preferences');
+  const result: PreferenceMap = {};
+  for (const [id, entry] of Object.entries(value)) {
+    const ids = outfitIds(JSON.parse(id));
+    if (
+      outfitIdentity(ids) !== id ||
+      !entry ||
+      !isPreference(entry.preference) ||
+      !Number.isSafeInteger(entry.revision) ||
+      entry.revision < 0
+    )
+      throw new Error('Invalid preferences');
+    result[id] = { preference: entry.preference, revision: entry.revision };
+  }
+  return result;
+}
 export const isPreference = (value: unknown): value is OutfitPreference =>
   value === 'favorite' || value === 'neutral' || value === 'disliked';
 export function outfitIds(value: unknown): string[] {

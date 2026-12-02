@@ -56,6 +56,8 @@ it('appends the next account page, moves keyboard focus to new results and hides
         JSON.stringify({
           ...generated,
           ownerId: 'user_a',
+          preferences: {},
+          preferencesAvailable: true,
           items: state.items,
           snapshot: 'a'.repeat(64),
           candidates: generated.candidates.slice(offset, offset + 6),

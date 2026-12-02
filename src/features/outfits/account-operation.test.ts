@@ -5,6 +5,7 @@ import { defaultGarment } from '@/features/wardrobe/model';
 import { toOutfitItems } from '@/features/wardrobe/outfit-items';
 import { generateOutfits } from '@/lib/outfits/engine';
 import type { AccountItem } from '@/features/wardrobe/account-contract';
+import { outfitIdentity } from '@/lib/outfits/identity';
 
 const identity = {
   userId: 'user_a',
@@ -40,11 +41,26 @@ function database(
   items = clothes(8),
   ownerId = 'user_a',
   error: unknown = null,
+  preferences: {
+    id: string;
+    itemIds: string[];
+    preference: string;
+    revision: number;
+  }[] = [],
+  preferenceError: unknown = null,
 ) {
-  const rpc = vi.fn(() => ({
+  const rpc = vi.fn((name: string) => ({
     retry: vi
       .fn()
-      .mockResolvedValue({ data: { ownerId, items }, error, status: 200 }),
+      .mockResolvedValue(
+        name === 'list_outfit_preferences'
+          ? {
+              data: { ownerId, preferences },
+              error: preferenceError,
+              status: 200,
+            }
+          : { data: { ownerId, items }, error, status: 200 },
+      ),
   }));
   const create = vi.fn(() => ({ rpc }) as unknown as SupabaseClient);
   return { rpc, create };
@@ -151,6 +167,120 @@ it('rejects changed wardrobe revisions, removals, filters and foreign-owner snap
       )
     ).status,
   ).toBe(409);
+});
+it('groups saved favorites before neutral and revealed dislikes last while retaining the best-ten limit', async () => {
+  const items = clothes(8);
+  const make = (top: number, preference: string) => {
+    const itemIds = [items[top].id, items[8].id, items[9].id];
+    return { id: outfitIdentity(itemIds), itemIds, preference, revision: 1 };
+  };
+  const favorite = make(7, 'favorite'),
+    dislike = make(0, 'disliked');
+  const databaseFor = () =>
+    database(items, 'user_a', null, [favorite, dislike]);
+  const hidden = await (
+    await accountOutfitsOperation(request(), identity, databaseFor().create)
+  ).json();
+  expect(hidden.candidates[0].id).toBe(favorite.id);
+  expect(
+    hidden.candidates.some((x: { id: string }) => x.id === dislike.id),
+  ).toBe(false);
+  const first = await (
+    await accountOutfitsOperation(
+      request({ showDisliked: true }),
+      identity,
+      databaseFor().create,
+    )
+  ).json();
+  const last = await (
+    await accountOutfitsOperation(
+      request({ showDisliked: true, offset: 6, snapshot: first.snapshot }),
+      identity,
+      databaseFor().create,
+    )
+  ).json();
+  expect(last.candidates.at(-1).id).toBe(dislike.id);
+  expect(first.snapshot).not.toBe(hidden.snapshot);
+  const changed = database(items, 'user_a', null, [
+    { ...favorite, revision: 2, preference: 'neutral' },
+    dislike,
+  ]);
+  expect(
+    (
+      await accountOutfitsOperation(
+        request({ offset: 6, snapshot: hidden.snapshot }),
+        identity,
+        changed.create,
+      )
+    ).status,
+  ).toBe(409);
+  const many = clothes(14),
+    ids = [many[13].id, many[14].id, many[15].id];
+  const ranked = await (
+    await accountOutfitsOperation(
+      request(),
+      identity,
+      database(many, 'user_a', null, [
+        {
+          id: outfitIdentity(ids),
+          itemIds: ids,
+          preference: 'favorite',
+          revision: 1,
+        },
+      ]).create,
+    )
+  ).json();
+  expect(ranked.candidates[0].id).toBe(outfitIdentity(ids));
+});
+it('keeps preferences subordinate to filters and removed garments and fails honestly on read errors', async () => {
+  const items = clothes(8),
+    itemIds = [items[7].id, items[8].id, items[9].id];
+  const favorite = {
+    id: outfitIdentity(itemIds),
+    itemIds,
+    preference: 'favorite',
+    revision: 1,
+  };
+  const removed = items.filter((x) => x.id !== items[7].id);
+  const result = await (
+    await accountOutfitsOperation(
+      request(),
+      identity,
+      database(removed, 'user_a', null, [favorite]).create,
+    )
+  ).json();
+  expect(
+    result.candidates.every((x: { id: string }) => x.id !== favorite.id),
+  ).toBe(true);
+  const filtered = await (
+    await accountOutfitsOperation(
+      request({ filters: { season: 'Any', formality: 'Formal' } }),
+      identity,
+      database(items, 'user_a', null, [favorite]).create,
+    )
+  ).json();
+  expect(filtered.candidates).toHaveLength(0);
+  const missing = await (
+    await accountOutfitsOperation(
+      request(),
+      identity,
+      database(items, 'user_a', null, [], { code: 'PGRST202' }).create,
+    )
+  ).json();
+  expect(missing.preferencesAvailable).toBe(false);
+  expect(missing.candidates).toHaveLength(6);
+  expect(
+    (
+      await accountOutfitsOperation(
+        request(),
+        identity,
+        database(items, 'user_a', null, [], {
+          code: 'NETWORK',
+          message: 'private',
+        }).create,
+      )
+    ).status,
+  ).toBe(502);
 });
 it('requires verified identity and origin before reading any private clothing', async () => {
   const db = database();

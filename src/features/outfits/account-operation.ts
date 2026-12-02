@@ -8,6 +8,8 @@ import type { AccountItem } from '@/features/wardrobe/account-contract';
 import { seasons, formalities } from '@/features/onboarding/catalog';
 import { generateOutfits, getOutfitPage } from '@/lib/outfits/engine';
 import { accountOutfitLimit } from './account-policy';
+import { preferenceOperation } from './preference-operation';
+import type { PreferenceMap } from './preference-contract';
 import type { OutfitFilters, OutfitResult } from '@/lib/outfits/types';
 
 export type AccountOutfitResult = Extract<OutfitResult, { ok: true }> & {
@@ -16,6 +18,8 @@ export type AccountOutfitResult = Extract<OutfitResult, { ok: true }> & {
   items: AccountItem[];
   nextOffset: number;
   moreAvailable: boolean;
+  preferences: PreferenceMap;
+  preferencesAvailable: boolean;
 };
 export async function accountOutfitsOperation(
   request: Request,
@@ -40,6 +44,7 @@ export async function accountOutfitsOperation(
   if (!request.headers.get('content-type')?.startsWith('application/json'))
     return privateReply(415, { code: 'json_required' });
   let filters: OutfitFilters, snapshot: string | null, offset: number;
+  let showDisliked = false;
   try {
     const text = await request.text();
     if (text.length > 2048)
@@ -47,8 +52,12 @@ export async function accountOutfitsOperation(
     const body = JSON.parse(text);
     if (
       !body ||
-      Object.keys(body).sort().join(',') !==
-        'expectedOwner,filters,offset,snapshot' ||
+      ![
+        'expectedOwner,filters,offset,snapshot',
+        'expectedOwner,filters,offset,showDisliked,snapshot',
+      ].includes(Object.keys(body).sort().join(',')) ||
+      (body.showDisliked !== undefined &&
+        typeof body.showDisliked !== 'boolean') ||
       !body.filters ||
       Object.keys(body.filters).sort().join(',') !== 'formality,season' ||
       !['Any', ...seasons].includes(body.filters.season) ||
@@ -70,6 +79,7 @@ export async function accountOutfitsOperation(
       formality: body.filters.formality,
     };
     ({ snapshot, offset } = body);
+    showDisliked = body.showDisliked === true;
   } catch {
     return privateReply(400, { code: 'invalid_suggestions' });
   }
@@ -83,25 +93,43 @@ export async function accountOutfitsOperation(
   if (!wardrobe.ok) return wardrobe;
   try {
     const { items } = (await wardrobe.json()) as { items: AccountItem[] };
+    const saved = await preferenceOperation(
+      new Request(request.url, { method: 'GET' }),
+      identity,
+      database,
+    );
+    const feedback = await saved.json();
+    const preferencesAvailable = saved.ok;
+    if (!saved.ok && feedback.code !== 'preference_setup_required')
+      return privateReply(saved.status, feedback);
+    const preferences: PreferenceMap = saved.ok ? feedback.preferences : {};
     const current = createHash('sha256')
       .update(
         JSON.stringify([
-          'account-outfits-v2-best-10',
+          'account-outfits-v3-preferences',
           identity.userId,
           items,
           filters,
+          showDisliked,
+          preferences,
         ]),
       )
       .digest('hex');
     if (snapshot !== null && snapshot !== current)
       return privateReply(409, { code: 'outfit_snapshot_changed' });
-    // Empty preferences/history until their persistence features ship. A fixed
-    // clock keeps regeneration identical across pages without storing results.
+    // History stays empty until wear tracking ships. Preferences are always
+    // loaded from the owner boundary, never accepted from the caller.
     const result = generateOutfits({
       items: toOutfitItems(items),
       filters,
       now: 0,
-      preferences: {},
+      preferences: Object.fromEntries(
+        Object.entries(preferences).map(([id, value]) => [
+          id,
+          value.preference,
+        ]),
+      ),
+      showDisliked,
       history: {},
     });
     if (!result.ok)
@@ -120,6 +148,8 @@ export async function accountOutfitsOperation(
       items,
       nextOffset: page.nextOffset,
       moreAvailable: page.hasMore,
+      preferences,
+      preferencesAvailable,
     } satisfies AccountOutfitResult);
   } catch {
     return privateReply(503, { code: 'suggestions_unavailable' });
