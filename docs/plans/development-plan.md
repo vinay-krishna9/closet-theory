@@ -156,6 +156,8 @@ The later user-approved studio image revision supersedes this task's initial rea
 
 ## 7. M4 — Personal photo flow
 
+2 December 2026: all eight approved real-service desktop/mobile PHOTO-01/02 journeys passed; fixtures were cleaned up. The user confirmed the manual flow. Physical Android/iPhone processing, keyboard/footer and quality checks are explicitly deferred until deployment and tracked in #21; they are not reported as passed. Current evidence and retention limits are in the [photo execution record](PHOTO-flow-plan.md).
+
 27 November 2026: linked #14/#15 local implementation is prepared on dependent feature branches under the [approved photo plan](PHOTO-flow-plan.md). Local processing/review, staged private server saving, replacement and cleanup are implemented with checked checkpoints. The new hosted photo migration, actual Storage/security/cache journeys and physical-phone acceptance are pending. Follow [manual setup and checks](../technical/private-photos.md); neither issue is complete from local evidence alone.
 
 ### PHOTO-01 — One-garment upload and review
