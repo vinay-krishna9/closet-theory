@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 import type { OutfitCandidate } from '@/lib/outfits/types';
 import type { WardrobeItem } from '@/features/wardrobe/model';
 import { GarmentPhoto } from '@/features/wardrobe/garment-photo';
@@ -7,9 +7,11 @@ import { colors, getType } from '@/features/onboarding/catalog';
 export function OutfitCard({
   candidate,
   items,
+  feedback,
 }: {
   candidate: OutfitCandidate;
   items: ReadonlyMap<string, WardrobeItem>;
+  feedback?: ReactNode;
 }) {
   const heading = useId();
   const garments = Object.entries(candidate.slots).map(([slot, id]) => ({
@@ -72,6 +74,7 @@ export function OutfitCard({
             ? 'Your private garment photos; any catalog samples are representative.'
             : 'AI-generated catalog samples. Confirmed details may differ from the images.'}
         </p>
+        {feedback}
       </div>
     </article>
   );

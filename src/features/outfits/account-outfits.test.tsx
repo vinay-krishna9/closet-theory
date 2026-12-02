@@ -1,4 +1,10 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import {
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { beforeEach, afterEach, it, expect, vi } from 'vitest';
 import { OutfitSuggestions } from './outfit-suggestions';
 import { defaultGarment, type WardrobeItem } from '@/features/wardrobe/model';
@@ -85,6 +91,140 @@ it('appends the next account page, moves keyboard focus to new results and hides
     screen.queryByRole('button', { name: 'Show more' }),
   ).not.toBeInTheDocument();
   expect(
-    screen.queryByRole('button', { name: /Favorite|I wore this|Not for me/ }),
+    screen.queryByRole('button', { name: /I wore this/ }),
   ).not.toBeInTheDocument();
+  expect(screen.getAllByRole('button', { name: 'Favorite' })).toHaveLength(8);
+});
+
+function preferenceService(failOnce = false) {
+  const preferences: Record<
+    string,
+    { preference: 'favorite' | 'neutral' | 'disliked'; revision: number }
+  > = {};
+  const mutations: Record<string, unknown>[] = [];
+  const fetcher = vi.fn(async (url, init) => {
+    const body = JSON.parse(init.body);
+    if (url === '/api/account/outfit-preferences') {
+      mutations.push(body);
+      if (failOnce) {
+        failOnce = false;
+        throw new TypeError('Network unavailable');
+      }
+      const id = JSON.stringify([...body.itemIds].sort());
+      preferences[id] = {
+        preference: body.preference,
+        revision: body.expectedRevision + 1,
+      };
+      return new Response(
+        JSON.stringify({
+          ownerId: 'user_a',
+          operationId: body.operationId,
+          outfitId: id,
+          ...preferences[id],
+        }),
+      );
+    }
+    const generated = generateOutfits({
+      items: toOutfitItems(state.items),
+      filters: body.filters,
+      showDisliked: body.showDisliked,
+      now: 0,
+      preferences: Object.fromEntries(
+        Object.entries(preferences).map(([id, value]) => [
+          id,
+          value.preference,
+        ]),
+      ),
+    });
+    if (!generated.ok) throw new Error('Invalid fixture');
+    const all = generated.candidates.slice(0, 10),
+      end = Math.min(body.offset + 6, all.length);
+    return new Response(
+      JSON.stringify({
+        ...generated,
+        ownerId: 'user_a',
+        items: state.items,
+        preferences,
+        preferencesAvailable: true,
+        snapshot: 'a'.repeat(64),
+        candidates: all.slice(body.offset, end),
+        nextOffset: end,
+        moreAvailable: end < all.length,
+      }),
+    );
+  });
+  vi.stubGlobal('fetch', fetcher);
+  return { mutations, preferences };
+}
+it('toggles and clears feedback, hides/reveals dislikes last and restores focus after a card disappears', async () => {
+  preferenceService();
+  render(<OutfitSuggestions />);
+  fireEvent.click(screen.getByRole('button', { name: 'Suggest outfits' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Show more' }));
+  await waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(8));
+  let card = screen.getAllByRole('article')[7];
+  const id = card.dataset.outfitId;
+  fireEvent.click(within(card).getByRole('button', { name: 'Favorite' }));
+  await waitFor(() =>
+    expect(screen.getAllByRole('article')[0].dataset.outfitId).toBe(id),
+  );
+  card = screen.getAllByRole('article')[0];
+  await waitFor(() =>
+    expect(
+      within(card).getByRole('button', { name: 'Favorite' }),
+    ).toBeEnabled(),
+  );
+  expect(
+    within(card).getByRole('button', { name: 'Favorite' }),
+  ).toHaveAttribute('aria-pressed', 'true');
+  fireEvent.click(within(card).getByRole('button', { name: 'Favorite' }));
+  await waitFor(() =>
+    expect(
+      within(card).getByRole('button', { name: 'Favorite' }),
+    ).toHaveAttribute('aria-pressed', 'false'),
+  );
+  await waitFor(() =>
+    expect(
+      within(card).getByRole('button', { name: 'Not for me' }),
+    ).toBeEnabled(),
+  );
+  const dislike = within(card).getByRole('button', { name: 'Not for me' });
+  dislike.focus();
+  fireEvent.click(dislike);
+  await waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(7));
+  await waitFor(() =>
+    expect(
+      screen.getByRole('heading', { name: 'Your outfit suggestions' }),
+    ).toHaveFocus(),
+  );
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Show disliked' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Show more' }));
+  await waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(8));
+  const last = screen.getAllByRole('article').at(-1)!;
+  expect(last.dataset.outfitId).toBe(id);
+  expect(
+    within(last).getByRole('button', { name: 'Not for me' }),
+  ).toHaveAttribute('aria-pressed', 'true');
+  expect(localStorage.getItem('closet-theory.visitor-wardrobe')).toBeNull();
+});
+it('rolls back a failed preference and retries the same draft safely without clearing suggestions', async () => {
+  const service = preferenceService(true);
+  render(<OutfitSuggestions />);
+  fireEvent.click(screen.getByRole('button', { name: 'Suggest outfits' }));
+  await screen.findByRole('button', { name: 'Show more' });
+  const card = screen.getAllByRole('article')[0];
+  fireEvent.click(within(card).getByRole('button', { name: 'Favorite' }));
+  const retry = await screen.findByRole('button', {
+    name: 'Retry preference save',
+  });
+  expect(
+    within(card).getByRole('button', { name: 'Favorite' }),
+  ).toHaveAttribute('aria-pressed', 'false');
+  expect(screen.getAllByRole('article')).toHaveLength(6);
+  fireEvent.click(retry);
+  await screen.findByText('Preference saved. Suggestions updated.');
+  expect(service.mutations[1]).toEqual(service.mutations[0]);
+  expect(
+    within(card).getByRole('button', { name: 'Favorite' }),
+  ).toHaveAttribute('aria-pressed', 'true');
 });

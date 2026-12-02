@@ -19,6 +19,7 @@ export type Journal = {
   runId: string;
   dataStarted: boolean;
   photosStarted?: boolean;
+  preferencesStarted?: boolean;
   users: Fixture[];
 };
 
@@ -199,6 +200,14 @@ export async function cleanupFixtures() {
         throw new Error('Verification claim required for fixture cleanup.');
       if (journal.photosStarted) await cleanupPhotoFixtures(client, fixture.id);
       for (const table of [
+        ...(journal.preferencesStarted
+          ? [
+              'outfit_preference_mutations',
+              'outfit_preferences',
+              'outfit_items',
+              'outfits',
+            ]
+          : []),
         'wardrobe_mutations',
         'visitor_import_items',
         'visitor_imports',

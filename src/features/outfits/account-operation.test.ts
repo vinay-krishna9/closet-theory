@@ -50,17 +50,15 @@ function database(
   preferenceError: unknown = null,
 ) {
   const rpc = vi.fn((name: string) => ({
-    retry: vi
-      .fn()
-      .mockResolvedValue(
-        name === 'list_outfit_preferences'
-          ? {
-              data: { ownerId, preferences },
-              error: preferenceError,
-              status: 200,
-            }
-          : { data: { ownerId, items }, error, status: 200 },
-      ),
+    retry: vi.fn().mockResolvedValue(
+      name === 'list_outfit_preferences'
+        ? {
+            data: { ownerId, preferences },
+            error: preferenceError,
+            status: 200,
+          }
+        : { data: { ownerId, items }, error, status: 200 },
+    ),
   }));
   const create = vi.fn(() => ({ rpc }) as unknown as SupabaseClient);
   return { rpc, create };

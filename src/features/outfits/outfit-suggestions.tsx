@@ -29,6 +29,8 @@ import {
 import { OutfitCard } from './outfit-card';
 import { useSuggestions } from './use-suggestions';
 import { useAccountSuggestions } from './use-account-suggestions';
+import { useOutfitPreference } from './use-outfit-preference';
+import { OutfitPreferenceControls } from './outfit-preference-controls';
 
 const anyFilters: OutfitFilters = { season: 'Any', formality: 'Any' };
 const outcomeAnnouncements = {
@@ -49,6 +51,8 @@ export function OutfitSuggestions() {
   const isAccount = mode === 'account';
   const [filters, setFilters] = useState<OutfitFilters>(anyFilters);
   const [expanded, setExpanded] = useState(false);
+  const [showDisliked, setShowDisliked] = useState(false);
+  const resultsHeading = useRef<HTMLHeadingElement>(null);
   const panel = useId();
   const filtersButton = useRef<HTMLButtonElement>(null);
   const appendedStart = useRef<number | null>(null);
@@ -58,6 +62,36 @@ export function OutfitSuggestions() {
     filters,
     isAccount ? account.userId : null,
     !loaded || !!loadError,
+    showDisliked,
+  );
+  const feedback = useOutfitPreference(
+    isAccount ? account.userId : null,
+    JSON.stringify([
+      isAccount ? account.userId : null,
+      items,
+      filters,
+      showDisliked,
+    ]),
+    saved.refresh,
+    (id, opener) => {
+      requestAnimationFrame(() => {
+        if (
+          document.activeElement !== opener &&
+          document.activeElement !== document.body
+        )
+          return;
+        if (opener?.isConnected) opener.focus();
+        else {
+          const card = Array.from(
+            document.querySelectorAll<HTMLElement>('.outfit-card'),
+          ).find((element) => element.dataset.outfitId === id);
+          (
+            card?.querySelector<HTMLButtonElement>('[data-preference]') ??
+            resultsHeading.current
+          )?.focus();
+        }
+      });
+    },
   );
   const { suggest, status, result } = isAccount ? saved : visitor;
   useEffect(() => {
@@ -118,6 +152,7 @@ export function OutfitSuggestions() {
             aria-expanded={expanded}
             aria-controls={panel}
             onClick={() => setExpanded(!expanded)}
+            disabled={feedback.saving}
           >
             <Icon icon={SlidersHorizontal} /> Filters{' '}
             <Icon
@@ -130,7 +165,12 @@ export function OutfitSuggestions() {
             {filters.formality === 'Any' ? 'Any formality' : filters.formality}
           </p>
         </div>
-        <div id={panel} className="outfit-filter-options" hidden={!expanded}>
+        <div
+          id={panel}
+          className="outfit-filter-options"
+          hidden={!expanded}
+          inert={feedback.saving}
+        >
           <PictorialOptions
             legend="Season"
             choices={[anyChoice, ...seasonChoices]}
@@ -159,7 +199,10 @@ export function OutfitSuggestions() {
           className="outfit-submit"
           aria-label="Suggest outfits"
           disabled={
-            !items.length || status === 'pending' || (isAccount && !!loadError)
+            !items.length ||
+            status === 'pending' ||
+            feedback.saving ||
+            (isAccount && !!loadError)
           }
           aria-busy={status === 'pending'}
         >
@@ -169,6 +212,54 @@ export function OutfitSuggestions() {
           <span className="outfit-submit-label">Suggest outfits</span>
         </Button>
       </form>
+      {isAccount && saved.result && (
+        <>
+          <h2 tabIndex={-1} ref={resultsHeading}>
+            Your outfit suggestions
+          </h2>
+          {saved.result.preferencesAvailable ? (
+            <div className="outfit-preference-options">
+              <label>
+                <input
+                  type="checkbox"
+                  checked={showDisliked}
+                  disabled={feedback.saving}
+                  onChange={(event) => {
+                    const reveal = event.target.checked;
+                    setShowDisliked(reveal);
+                    saved.suggest(filters, reveal);
+                  }}
+                />{' '}
+                Show disliked
+              </label>
+              <p className="wardrobe-help">
+                Favorite puts an eligible outfit first. Select an active
+                preference again to clear it.
+              </p>
+            </div>
+          ) : (
+            <p className="wardrobe-inline-note">
+              Saving outfit preferences is not available yet. You can still
+              suggest outfits.
+            </p>
+          )}
+        </>
+      )}
+      {isAccount && feedback.error && (
+        <section role="alert" className="wardrobe-error">
+          <p>{feedback.error}</p>
+          {feedback.retry && (
+            <Button
+              variant="outline"
+              disabled={feedback.saving}
+              onClick={feedback.retrySave}
+            >
+              Retry preference save
+            </Button>
+          )}
+        </section>
+      )}
+      {isAccount && feedback.message && <p role="status">{feedback.message}</p>}
       <div className="outfit-announcement" role="status">
         {status === 'pending' && 'Finding combinations from your clothes…'}
         {status === 'ready' &&
@@ -245,20 +336,24 @@ export function OutfitSuggestions() {
           </p>
         </EmptyState>
       )}
-      {successful &&
-        ['no-compatible-outfits', 'hidden-disliked'].includes(
-          successful.outcome,
-        ) && (
-          <EmptyState
-            title="No compatible combinations for these filters."
-            action={<Button onClick={tryAny}>Try Any filters</Button>}
-          >
-            <p>
-              Try another season or formality, or{' '}
-              <Link href="/wardrobe">review your clothing tags</Link>.
-            </p>
-          </EmptyState>
-        )}
+      {successful && ['no-compatible-outfits'].includes(successful.outcome) && (
+        <EmptyState
+          title="No compatible combinations for these filters."
+          action={<Button onClick={tryAny}>Try Any filters</Button>}
+        >
+          <p>
+            Try another season or formality, or{' '}
+            <Link href="/wardrobe">review your clothing tags</Link>.
+          </p>
+        </EmptyState>
+      )}
+      {successful?.outcome === 'hidden-disliked' && (
+        <EmptyState title="These outfits are hidden.">
+          <p>
+            Turn on Show disliked to review the outfits you marked Not for me.
+          </p>
+        </EmptyState>
+      )}
       {successful?.outcome === 'search-limited' && (
         <EmptyState
           title="This search reached its limit."
@@ -289,6 +384,28 @@ export function OutfitSuggestions() {
                 key={candidate.id}
                 candidate={candidate}
                 items={byId}
+                feedback={
+                  isAccount && saved.result?.preferencesAvailable ? (
+                    <OutfitPreferenceControls
+                      preference={
+                        feedback.pending?.id === candidate.id
+                          ? feedback.pending.preference
+                          : candidate.preference
+                      }
+                      pending={feedback.pending?.id === candidate.id}
+                      disabled={feedback.saving || status !== 'success'}
+                      onChange={(preference, opener) =>
+                        feedback.choose(
+                          candidate,
+                          preference,
+                          saved.result?.preferences[candidate.id]?.revision ??
+                            0,
+                          opener,
+                        )
+                      }
+                    />
+                  ) : undefined
+                }
               />
             ))}
           </div>
@@ -304,7 +421,7 @@ export function OutfitSuggestions() {
                   appendedStart.current = successful.candidates.length;
                   saved.showMore();
                 }}
-                disabled={status === 'pending'}
+                disabled={status === 'pending' || feedback.saving}
                 aria-busy={status === 'pending'}
               >
                 {saved.retryMore && status === 'error'
@@ -334,7 +451,7 @@ export function OutfitSuggestions() {
             </p>
             <p>
               {account.enabled
-                ? 'Your selections transfer after verified sign-in. Outfit preferences and wear tracking are coming later.'
+                ? 'Your selections transfer after verified sign-in. Save outfit preferences with an account; wear tracking is coming later.'
                 : 'Account access is coming soon. Your selected clothes stay in this browser.'}
             </p>
           </div>

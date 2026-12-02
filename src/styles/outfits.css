@@ -106,6 +106,36 @@
 .outfit-slot .garment-photo-error > .ui-icon {
   display: none;
 }
+.outfit-feedback {
+  margin-top: var(--space-4);
+}
+.outfit-feedback-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.outfit-feedback-actions .ui-button {
+  padding-inline: var(--space-3);
+}
+.outfit-feedback-actions [aria-pressed='true'] {
+  border-color: var(--foreground);
+  box-shadow: inset 0 0 0 1px var(--foreground);
+  background: var(--hover);
+}
+.outfit-preference-options {
+  margin-block: var(--space-4);
+}
+.outfit-preference-options label {
+  display: inline-flex;
+  min-height: var(--target-min);
+  align-items: center;
+  gap: var(--space-2);
+}
+.outfit-preference-options input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--primary);
+}
 .outfit-card-copy {
   padding: var(--space-6);
 }
