@@ -109,6 +109,9 @@ grant usage on schema storage to authenticated,anon; grant select,insert,update,
     ...(process.argv.includes('--photos')
       ? ['202611240001_private_photos.sql']
       : []),
+    ...(process.argv.includes('--preferences')
+      ? ['202612020001_outfit_preferences.sql']
+      : []),
   ])
     sql(readFileSync(`supabase/migrations/${file}`, 'utf8'));
   sql(readFileSync('tests/integration/visitor-import.sql', 'utf8'));
@@ -118,6 +121,38 @@ grant usage on schema storage to authenticated,anon; grant select,insert,update,
     sql(readFileSync('tests/integration/private-photos.sql', 'utf8'));
     console.log(
       'Local photo transaction, lifecycle, Storage-policy simulation and owner checks passed (not hosted Storage API evidence).',
+    );
+  }
+  if (process.argv.includes('--preferences')) {
+    sql(readFileSync('tests/integration/outfit-preferences.sql', 'utf8'));
+    sql(`insert into public.account_profiles(owner_id,timezone) values('user_pref_concurrent','UTC');
+insert into public.wardrobe_items(owner_id,id,type_id,name,color,formality,seasons,pattern) values
+('user_pref_concurrent','30000000-0000-4000-8000-000000000001','tshirt','Top','white','Casual',array['Summer'],'Solid'),
+('user_pref_concurrent','30000000-0000-4000-8000-000000000002','jeans','Bottom','navy','Casual',array['Summer'],'Solid'),
+('user_pref_concurrent','30000000-0000-4000-8000-000000000003','sneakers','Shoes','white','Casual',array['Summer'],'Solid');`);
+    const ids =
+      "array['30000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000002','30000000-0000-4000-8000-000000000003']::uuid[]";
+    const op = randomUUID();
+    const prefix = `set role authenticated; select set_config('request.jwt.claims','{"sub":"user_pref_concurrent","email_verified":true}',false);`;
+    await Promise.all(
+      Array.from({ length: 3 }, () =>
+        parallelSql(
+          `${prefix} select public.save_outfit_preference('${op}',${ids},'favorite',0);`,
+        ),
+      ),
+    );
+    await Promise.all(
+      ['disliked', 'neutral'].map((preference) =>
+        parallelSql(
+          `${prefix} do $$ begin perform public.save_outfit_preference('${randomUUID()}',${ids},'${preference}',1); exception when sqlstate 'P0001' then if sqlerrm<>'preference_changed' then raise; end if; end $$;`,
+        ),
+      ),
+    );
+    sql(
+      `do $$ begin if (select count(*) from public.outfit_preference_mutations where owner_id='user_pref_concurrent')<>2 or not exists(select 1 from public.outfits where owner_id='user_pref_concurrent' and revision=2) then raise exception 'concurrent preference writes were not serialized'; end if; end $$;`,
+    );
+    console.log(
+      'Local outfit preference identity, revisions, replay, rollback, removal and owner checks passed.',
     );
   }
   const item = {

@@ -1,0 +1,27 @@
+# FEEDBACK-01 — Outfit preferences (#16)
+
+Approved by “execute #16” on 2 December 2026 after photo PRs #36/#37 merged. Branch `feat/16-outfit-preferences` starts from main `d40b370`; intended PR target is main. No new dependency or card-layout redesign is included.
+
+## Checked delivery boundaries
+
+1. Prepare owner-scoped durable outfit/membership, preference and retry-receipt schema; verified server GET/POST boundaries; meaningful isolated SQL/API tests. Identity uses sorted garment IDs. One preference is favorite, neutral or disliked; absence means neutral. Revision checks reject stale writes; retry receipts prevent an old request from reapplying after a newer decision. Keep private data out of logs/browser storage.
+2. Load validated saved preferences into the existing engine; eligibility before favorite/neutral/optional-disliked ordering. Include preferences and Show disliked in snapshots. Keep the account best-10 limit, six initially plus up to four; visitor behavior remains three. Missing migration must be disclosed while existing suggestion use remains available; other preference-read failures must not pretend preferences are neutral.
+3. Add accessible Heart/Not for me toggles, clearing an active toggle to neutral, and Show disliked. Preserve filters, focus and safe retry; reconcile failed writes and account changes. Add component/browser recovery and keyboard/mobile checks, update setup docs and GitHub evidence. Make focused local checkpoint commits after checks at each boundary.
+
+## Schema and approval boundary
+
+New migration will add `outfits`, `outfit_items`, `outfit_preferences` and `outfit_preference_mutations`, with owner-aware composite foreign keys/RLS and authenticated save/list RPCs. Existing wardrobe rows/photos are not rewritten. Removed garments retain historical identities/preferences but are excluded by active-wardrobe eligibility. Neutral removes the preference row while retaining the outfit revision and minimal retry receipt. Future account deletion must clean these relationships and receipts before wardrobe/profile data.
+
+Approval covers local implementation/checkpoint commits only. No hosted migration, new service fixtures, remote push/main merge or deployment is authorized for #16 yet. Present the exact migration and test-fixture scope after local implementation is reviewable. The prior photo fixture authorization does not cover new preference writes. Physical-phone release checks already deferred to #21 remain there.
+
+## Acceptance and handoff
+
+Verify default neutral, favorite/disliked switching and clearing, persistence across reload/regeneration, filtering before grouping, removed garments, best-10/paging snapshots, concurrent/stale writes, lost responses/rapid clicks, owner/anonymous/unverified denial and account-switch cancellation. Run relevant unit/component, isolated database and browser checks, formatting/lint/types and production build. Distinguish emulation from physical-phone evidence.
+
+Manual browser flow after setup: `/outfits` → suggest → Favorite → regenerate/reload → favorite first; clear it; Not for me → hidden → Show disliked → last; clear feedback. Change filters/remove a constituent garment and confirm eligibility wins. Verify visible failure messages and safe retry. The final handoff must state actual results and separately identify pending hosted setup/approval.
+
+## Persistence checkpoint — 2 December
+
+Prepared `202612020001_outfit_preferences.sql` locally (not applied): verified-owner outfit/membership/preference/receipt tables, canonical UUID identity, optimistic revisions and replay returning current state without reapplying an old choice. Neutral removes the preference row but preserves its revision. Thin GET/POST private adapters validate owner/origin, bounded payloads and receipts and return sanitized no-store responses.
+
+Nine API tests passed for authentication/owner/origin denial, invalid input, stable canonicalization, current replay state, conflicts, setup errors and response privacy. Local SQL checks passed identity, switching/clearing, receipt rollback, removed garments, foreign relationships, unverified/anonymous denial and concurrent identical/stale writes, along with existing wardrobe/import suites. The disposable container was removed. Targeted lint and TypeScript passed. Hosted setup and integration remain pending; no connected data was changed.
