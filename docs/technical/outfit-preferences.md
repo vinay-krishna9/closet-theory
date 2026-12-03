@@ -1,6 +1,6 @@
 # Outfit preference setup and checks
 
-FEEDBACK-01 (#16) is implemented locally on `feat/16-outfit-preferences`. The user applied its migration to the isolated test project on 3 December and approved temporary service fixtures. All eight core service journeys and two focused keyboard/visual checks passed with cleanup. The implementation is ready for delivery review; commits have not been pushed or merged. The [execution record](../plans/FEEDBACK-01-plan.md) owns actual results, the focus fix and remaining release limitations.
+FEEDBACK-01 (#16) provides saved account outfit preferences. The user applied its migration to the isolated test project on 3 December and approved temporary service fixtures. All eight core service journeys and two focused keyboard/visual checks passed with cleanup. The user authorized main delivery after the completion review. The [execution record](../plans/FEEDBACK-01-plan.md) owns actual results, the focus fix and remaining release limitations.
 
 ## Manual migration
 

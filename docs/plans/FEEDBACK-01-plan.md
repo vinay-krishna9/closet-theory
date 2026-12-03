@@ -51,3 +51,15 @@ The user confirmed the manual migration and explicitly approved temporary prefer
 Additional keyboard/sample-only screenshot review found one bug: changing Show disliked temporarily unmounted its checkbox while loading fresh results, losing focus. Owner-scoped availability now keeps the control mounted during refresh and clears remembered availability when the owner changes. A component regression checks node identity and focus. Fourteen affected component/hook tests, the complete 275-test source check (format/lint/types) and production build passed after the fix.
 
 Two focused desktop/mobile real-service keyboard/visual checks then passed in 33.8 seconds: Space/Enter activation, retained focus after favoriting and reveal toggling, deliberate focus after hiding a card, pressed-state styling and 44-pixel targets. Actual card/page screenshots were inspected at desktop and mobile sizes using only synthetic rows/public catalog imagery. Reduced-motion/320-pixel overflow checks passed. Each review run cleaned its fixtures and the final journal is absent. Physical phones/other browser engines/assistive-technology release review remain distinct limitations; #21 retains the user's physical-phone deferral. No remote push/main merge/deployment was performed.
+
+## Completion review and authorized delivery — 3 December
+
+The user explicitly requested the completion review, push, merge and issue closure. The #16 implementation criteria are met:
+
+- Stable owner/outfit identity and one preference: canonical sorted UUID identity, owner-safe memberships, default neutral and single saved preference are covered by SQL/API/engine checks. No independent favorite field or stars were added.
+- Persistence, switching and clearing: component and real-service journeys confirm saved choices across reload/regeneration and clearing an active control to neutral.
+- Eligibility and ordering: filters/removals precede favorite → neutral → optionally disliked grouping; revealed dislikes stay last. Engine/API tests and real-service journeys cover these rules and the best-10 cap/snapshot behavior.
+- Recovery and concurrency: version checks, stable receipts, failed-write reconciliation, lost-response retries, concurrent SQL tests and stale/removed-item service probes passed. Owner/anonymous/altered/expired denial and account-switch cancellation were checked at their appropriate layers.
+- Accessible interaction: pressed states, Space/Enter activation, visible selected styling, touch targets, disappearing-card focus and persistent reveal-checkbox focus passed component and desktop/mobile browser review. Sample-only screenshots were inspected.
+
+Full source checks (275 tests, formatting/lint/types), production build, isolated SQL, 70 visitor/worker regressions, four entry/API-denial journeys and the eight core plus two focused service checks passed. All temporary fixtures were cleaned up. The additive test migration was manually applied by the user, never rerun by the agent. CI must pass before the authorized main merge. No deployment is included; physical-phone/wider release review remains explicitly tracked in #21/#20 rather than reported as passed.
