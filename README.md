@@ -4,6 +4,8 @@ A personal stylist app for outfits from clothes you already own. BUILD-01/02 sup
 
 ## Local setup
 
+FEEDBACK-01 (#16) adds account outfit Favorite/Not for me toggles, clearing to No opinion, Show disliked, preference-aware best-10 ranking and safe retry/conflict recovery. The user applied the test migration; eight core real-service journeys and two keyboard/visual checks passed with fixture cleanup. Follow [preference setup and browser checks](docs/technical/outfit-preferences.md) and the [execution record](docs/plans/FEEDBACK-01-plan.md). No additional setup is needed in the configured test project.
+
 PHOTO-01/02 (#14/#15) adds account-only one-garment upload/review, local background removal with explicit original fallback, private staged saving and retryable media cleanup. The user-applied test-project migration and all eight approved real Storage/security/cache journeys passed; temporary fixtures were cleaned up. Physical-phone verification is deferred by the user until deployment and tracked in #21. Follow [private photo setup and browser checks](docs/technical/private-photos.md); do not rerun migrations in the configured test project. `npm.cmd run dev` and `build` prepare checksum-pinned self-hosted model/runtime assets; first setup needs access to the model release. See [processing provenance](docs/assets/photo-processing.md).
 
 OUTFITS-02 (#31) connects `/outfits` to the verified account's saved wardrobe: the best 10 outfit options at most, with six initially and Show more for up to four additional results. Visitors keep three. No new migration or dependency is needed beyond the applied account/wardrobe setup. See [implementation evidence and manual checks](docs/plans/OUTFITS-02-plan.md).
@@ -68,7 +70,7 @@ npm.cmd test -- src/lib/outfits src/features/wardrobe/outfit-items.test.ts --rep
 
 The [ENGINE-01 execution record](docs/plans/ENGINE-01-plan.md) documents its API, generation limits, measured examples and repeatable testing steps. The visitor Outfits screen uses this engine through a production-bundled browser worker.
 
-The [OUTFITS-01 execution plan](docs/plans/OUTFITS-01-plan.md) records the visitor allowance of up to three outfits. [OUTFITS-02](docs/plans/OUTFITS-02-plan.md) adds verified account generation from saved active clothes, six initial results and Show more for up to four additional results, capped at the best 10. The shared route includes matching reasons, item details, optional seasonal jackets, photo retry and generation recovery. Configured visitors get actual signup/sign-in links; visitor-only deployments retain the availability notice. Feedback and wear tracking remain future features.
+The [OUTFITS-01 execution plan](docs/plans/OUTFITS-01-plan.md) records the visitor allowance of up to three outfits. [OUTFITS-02](docs/plans/OUTFITS-02-plan.md) adds verified account generation from saved active clothes, six initial results and Show more for up to four additional results, capped at the best 10. The shared route includes matching reasons, item details, optional seasonal jackets, photo retry and generation recovery. Configured visitors get actual signup/sign-in links; visitor-only deployments retain the availability notice. Outfit preference controls are implemented and verified on the isolated development services under FEEDBACK-01; wear tracking remains a future feature.
 
 ## Repository map
 

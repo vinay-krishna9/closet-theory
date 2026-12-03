@@ -100,9 +100,9 @@ test('fewer, exactly six and more than six use persisted clothes, distinct pages
     await expect(
       page.getByRole('region', { name: 'Account benefits' }),
     ).toHaveCount(0);
-    await expect(
-      page.getByRole('button', { name: /Favorite|Not for me|I wore this/ }),
-    ).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /I wore this/ })).toHaveCount(
+      0,
+    );
     if (count > 6) {
       const more = page.getByRole('button', { name: 'Show more', exact: true });
       await more.focus();
@@ -183,7 +183,7 @@ test('paging failure preserves results, removal invalidates the snapshot and fil
     .getByRole('button', { name: 'Retry more outfits', exact: true })
     .click();
   await expect(
-    page.getByText('Your wardrobe changed.', { exact: false }),
+    page.getByText('Your wardrobe or preferences changed.', { exact: false }),
   ).toBeVisible();
   await expect(page.locator('.outfit-card')).toHaveCount(0);
   await page
