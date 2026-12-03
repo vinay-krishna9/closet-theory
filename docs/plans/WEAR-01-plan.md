@@ -1,0 +1,25 @@
+# WEAR-01 — Wear logging and Undo (#17)
+
+Approved by “execute” on 3 December 2026 after the concrete issue plan. Branch `feat/17-wear-undo` starts from main `58bd4e4`; PR target is main. Reuse #16 outfit identities and #31 generation. No dependency, card redesign or statistics page is included.
+
+## Checked boundaries
+
+1. Add owner-scoped wear events, immutable event-time garment snapshots/memberships and retry receipts, plus authenticated log/Undo/read adapters. Store server UTC time and saved account IANA timezone/local date. Validate active owned complete outfits transactionally. Derive counts from non-undone events, with no mutable counters. Check SQL/API ownership, concurrency, rollback, replay, date boundaries and removal retention before a local checkpoint.
+2. Load genuine non-undone item/outfit last-worn history into the existing engine. Preserve style-first preference/eligibility and the best-10 cap; pin a server freshness clock shared across pages and include clock/history/counts in snapshots. Log/Undo refreshes results. Missing setup disables logging honestly while existing suggestions remain available; other read failures do not silently pretend history is empty. Check aggregation, ordering and stale paging before checkpoint.
+3. Add member-only I wore this with synchronous rapid-activation guards, clear pending/recovery state and per-event Undo. Show Undo for 10 seconds after confirmed saving; pause while hovered/focused/interacted with. The UI timer is not an authorization boundary. Undo targets its event and is retryable, even after its garments are removed. A later deliberate wear remains a separate event on the same day. Test timers, focus, lost responses, intentional repeats, account switches and browser journeys; update setup/docs and actual evidence.
+
+## Data and authorization
+
+Prepare an additive migration for `wear_events`, `wear_event_items` and `wear_mutations`, reusing owner-safe outfit/item relationships. Event-time labels/tags/catalog fallback metadata preserve historical meaning without copied private photos/URLs. Neutral/disliked preferences do not prohibit wear logging. Soft garment removal preserves historical events; account deletion must clean these new rows/receipts before outfit/wardrobe/profile rows. Historical dates are fixed when saving, not recomputed after Profile changes.
+
+Only local implementation and checked checkpoint commits are authorized. Do not execute new hosted SQL or wear fixtures using earlier preference/photo permissions. Present the concrete migration and separately named synthetic fixture/cleanup scope after local work is reviewable. Push/main merge and deployment require explicit authorization. Physical-phone release checks previously deferred to #21 remain there.
+
+## Handoff
+
+Report actual formatting/lint/types, meaningful unit/component, isolated SQL, production build and browser results. Distinguish real-service, emulated and physical-device evidence. Manual flow after setup: `/outfits` → suggest → I wore this → confirmed account-local date → Undo; retry safely after ambiguous failures; intentionally log a separate wear; check Profile timezone and keyboard-paused Undo. Statistics/history UI is #18. Explicitly identify pending setup/approvals and unverified criteria.
+
+## Persistence checkpoint — 3 December
+
+Prepared `202612030001_wear_events.sql` locally (not applied): owner-scoped events, event-time garment snapshots and receipts, server clock/Profile timezone/local date, row/owner locking, transactionally complete memberships and idempotent Undo. Read aggregates derive counts and last-worn values from non-undone events. API input cannot choose timestamps/timezones or forge membership/ownership; replies validate receipts and totals and sanitize failures.
+
+Nine API tests and the isolated SQL suite passed log/replay/intentional repeats, once-only Undo, receipt rollback, item/date snapshot retention, midnight/year/DST conversion, timezone changes, owner/foreign-membership/unverified/anonymous denial and concurrent log/Undo retries. Existing preference/wardrobe/import suites also passed; the container was removed. Targeted lint and TypeScript passed. No hosted schema/data was changed.

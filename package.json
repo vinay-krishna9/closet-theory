@@ -32,7 +32,8 @@
     "test:photos:db": "node scripts/test-import-db.mjs --wardrobe --photos",
     "test:photos:live": "playwright test --config playwright.photos-live.config.ts",
     "test:preferences:db": "node scripts/test-import-db.mjs --wardrobe --preferences",
-    "test:preferences:live": "playwright test --config playwright.preferences-live.config.ts"
+    "test:preferences:live": "playwright test --config playwright.preferences-live.config.ts",
+    "test:wears:db": "node scripts/test-import-db.mjs --wardrobe --preferences --wears"
   },
   "dependencies": {
     "@clerk/nextjs": "7.10.2",
