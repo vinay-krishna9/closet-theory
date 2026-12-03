@@ -371,3 +371,87 @@ test('stale revisions, removed garments and account switches do not revive saved
     await request.dispose();
   }
 });
+
+test('preference controls support keyboard focus, touch targets and responsive sample-only visual review', async ({
+  page,
+}, testInfo) => {
+  await seed();
+  await signIn(page);
+  await suggest(page);
+  const card = page.locator('.outfit-card').first();
+  const favorite = card.getByRole('button', { name: 'Favorite', exact: true });
+  await favorite.focus();
+  await page.keyboard.press('Space');
+  await expect(
+    page.getByText('Preference saved. Suggestions updated.', { exact: true }),
+  ).toBeVisible();
+  await expect(favorite).toBeFocused();
+  await expect(favorite).toHaveAttribute('aria-pressed', 'true');
+  for (const name of ['Favorite', 'Not for me']) {
+    const box = await card
+      .getByRole('button', { name, exact: true })
+      .boundingBox();
+    expect(box!.height).toBeGreaterThanOrEqual(44);
+    expect(box!.width).toBeGreaterThanOrEqual(44);
+  }
+  const evidence = await favorite.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return {
+      border: style.borderColor,
+      foreground: style.color,
+      shadow: style.boxShadow,
+      fill: element.querySelector('svg')?.getAttribute('fill'),
+    };
+  });
+  expect(evidence.border).toBe(evidence.foreground);
+  expect(evidence.shadow).not.toBe('none');
+  expect(evidence.fill).toBe('currentColor');
+  await expect(card.locator('img')).toHaveCount(3);
+  await expect
+    .poll(() =>
+      card
+        .locator('img')
+        .evaluateAll((elements) =>
+          elements.every(
+            (element) =>
+              (element as HTMLImageElement).complete &&
+              (element as HTMLImageElement).naturalWidth > 0,
+          ),
+        ),
+    )
+    .toBe(true);
+  await card.screenshot({
+    path: testInfo.outputPath('preference-controls.png'),
+  });
+  await page
+    .getByRole('heading', { name: 'Your outfit suggestions', exact: true })
+    .scrollIntoViewIfNeeded();
+  await page.screenshot({ path: testInfo.outputPath('preference-layout.png') });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  if (testInfo.project.name === 'mobile')
+    await page.setViewportSize({ width: 320, height: 740 });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await favorite.focus();
+  await page.keyboard.press('Tab');
+  const dislike = card.getByRole('button', { name: 'Not for me' });
+  await expect(dislike).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(
+    page.getByText('Preference saved. Suggestions updated.', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Your outfit suggestions', exact: true }),
+  ).toBeFocused();
+  await page.getByRole('checkbox', { name: 'Show disliked' }).focus();
+  await page.keyboard.press('Space');
+  await expect(
+    page.getByRole('checkbox', { name: 'Show disliked' }),
+  ).toBeChecked();
+  await expect(
+    page.getByRole('checkbox', { name: 'Show disliked' }),
+  ).toBeFocused();
+});

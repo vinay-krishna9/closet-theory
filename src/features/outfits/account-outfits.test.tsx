@@ -197,7 +197,12 @@ it('toggles and clears feedback, hides/reveals dislikes last and restores focus 
       screen.getByRole('heading', { name: 'Your outfit suggestions' }),
     ).toHaveFocus(),
   );
-  fireEvent.click(screen.getByRole('checkbox', { name: 'Show disliked' }));
+  const reveal = screen.getByRole('checkbox', { name: 'Show disliked' });
+  reveal.focus();
+  fireEvent.click(reveal);
+  await waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(6));
+  expect(screen.getByRole('checkbox', { name: 'Show disliked' })).toBe(reveal);
+  expect(reveal).toHaveFocus();
   fireEvent.click(await screen.findByRole('button', { name: 'Show more' }));
   await waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(8));
   const last = screen.getAllByRole('article').at(-1)!;

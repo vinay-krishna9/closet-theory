@@ -64,6 +64,33 @@ export function OutfitSuggestions() {
     !loaded || !!loadError,
     showDisliked,
   );
+  // Keep the reveal control mounted while its new result request is pending.
+  // Remember availability only for the current owner, never across accounts.
+  const preferenceOwner = isAccount ? account.userId : null;
+  const [knownPreferences, setKnownPreferences] = useState({
+    owner: preferenceOwner,
+    loaded: false,
+    available: false,
+  });
+  if (knownPreferences.owner !== preferenceOwner) {
+    setKnownPreferences({
+      owner: preferenceOwner,
+      loaded: false,
+      available: false,
+    });
+  } else if (
+    saved.result &&
+    (!knownPreferences.loaded ||
+      knownPreferences.available !== saved.result.preferencesAvailable)
+  ) {
+    setKnownPreferences({
+      owner: preferenceOwner,
+      loaded: true,
+      available: saved.result.preferencesAvailable,
+    });
+  }
+  const preferencesKnown =
+    knownPreferences.owner === preferenceOwner && knownPreferences.loaded;
   const feedback = useOutfitPreference(
     isAccount ? account.userId : null,
     JSON.stringify([
@@ -212,12 +239,12 @@ export function OutfitSuggestions() {
           <span className="outfit-submit-label">Suggest outfits</span>
         </Button>
       </form>
-      {isAccount && saved.result && (
+      {isAccount && preferencesKnown && (
         <>
           <h2 tabIndex={-1} ref={resultsHeading}>
             Your outfit suggestions
           </h2>
-          {saved.result.preferencesAvailable ? (
+          {knownPreferences.available ? (
             <div className="outfit-preference-options">
               <label>
                 <input
