@@ -180,6 +180,8 @@ The later user-approved studio image revision supersedes this task's initial rea
 
 ### FEEDBACK-01 — Three-state outfit preference
 
+3 December 2026: the user-applied test migration works; all eight approved service journeys passed and fixtures were cleaned up. Two focused desktop/mobile keyboard/visual checks also passed after correcting reveal-control focus loss. The implementation is ready locally for delivery review. See the [execution record](FEEDBACK-01-plan.md); physical-phone release checks remain in #21.
+
 2 December 2026: implementation approved and prepared locally on `feat/16-outfit-preferences`, with checked persistence, ranking/paging and controls checkpoints. The new hosted migration and service fixtures are not applied/authorized. See [execution evidence](FEEDBACK-01-plan.md) and [setup/manual checks](../technical/outfit-preferences.md); account-control browser/visual acceptance remains pending that setup.
 
 - Persist favorite/neutral/disliked against owner-scoped stable combination identity; expose Heart and CircleSlash controls.

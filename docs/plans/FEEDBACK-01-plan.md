@@ -12,7 +12,7 @@ Approved by “execute #16” on 2 December 2026 after photo PRs #36/#37 merged.
 
 New migration will add `outfits`, `outfit_items`, `outfit_preferences` and `outfit_preference_mutations`, with owner-aware composite foreign keys/RLS and authenticated save/list RPCs. Existing wardrobe rows/photos are not rewritten. Removed garments retain historical identities/preferences but are excluded by active-wardrobe eligibility. Neutral removes the preference row while retaining the outfit revision and minimal retry receipt. Future account deletion must clean these relationships and receipts before wardrobe/profile data.
 
-Approval covers local implementation/checkpoint commits only. No hosted migration, new service fixtures, remote push/main merge or deployment is authorized for #16 yet. Present the exact migration and test-fixture scope after local implementation is reviewable. The prior photo fixture authorization does not cover new preference writes. Physical-phone release checks already deferred to #21 remain there.
+Initial approval covered local implementation/checkpoint commits only. The user subsequently applied the test migration and explicitly authorized preference fixtures/cleanup on 3 December; the prior photo permission was not reused. Remote push/main merge and deployment are still not authorized for #16. Physical-phone release checks already deferred to #21 remain there.
 
 ## Acceptance and handoff
 
