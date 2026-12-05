@@ -312,40 +312,47 @@ export function OutfitSuggestions() {
           save preferences when available.
         </p>
       )}
-      {isAccount && wear.pending?.action === 'log' && (
-        <p role="status">Saving wear…</p>
-      )}
-      {isAccount && wear.error && (
-        <section role="alert" className="wardrobe-error">
-          <p>{wear.error}</p>
-          {wear.retry && (
-            <Button
-              variant="outline"
-              disabled={wear.saving || feedback.saving}
-              onClick={wear.retrySave}
-            >
-              {wear.retry.action === 'undo' ? 'Retry Undo' : 'Retry wear save'}
-            </Button>
-          )}
-        </section>
-      )}
       {isAccount &&
-        wear.events.map((event) => (
-          <WearUndoNotice
-            key={event.id}
-            event={event}
-            pending={
-              wear.pending?.action === 'undo' &&
-              wear.pending.eventId === event.id
-            }
-            recovery={
-              wear.retry?.action === 'undo' && wear.retry.eventId === event.id
-            }
-            disabled={wear.saving || feedback.saving || !!wear.retry}
-            onUndo={() => wear.undo(event)}
-            onDismiss={() => wear.dismiss(event.id)}
-          />
-        ))}
+        (!!wear.pending || !!wear.error || wear.events.length > 0) && (
+          <section className="wear-updates" aria-label="Wear updates">
+            {wear.pending?.action === 'log' && (
+              <p role="status">Saving wear…</p>
+            )}
+            {wear.error && (
+              <section role="alert" className="wardrobe-error">
+                <p>{wear.error}</p>
+                {wear.retry && (
+                  <Button
+                    variant="outline"
+                    disabled={wear.saving || feedback.saving}
+                    onClick={wear.retrySave}
+                  >
+                    {wear.retry.action === 'undo'
+                      ? 'Retry Undo'
+                      : 'Retry wear save'}
+                  </Button>
+                )}
+              </section>
+            )}
+            {wear.events.map((event) => (
+              <WearUndoNotice
+                key={event.id}
+                event={event}
+                pending={
+                  wear.pending?.action === 'undo' &&
+                  wear.pending.eventId === event.id
+                }
+                recovery={
+                  wear.retry?.action === 'undo' &&
+                  wear.retry.eventId === event.id
+                }
+                disabled={wear.saving || feedback.saving || !!wear.retry}
+                onUndo={() => wear.undo(event)}
+                onDismiss={() => wear.dismiss(event.id)}
+              />
+            ))}
+          </section>
+        )}
       <div className="outfit-announcement" role="status">
         {status === 'pending' && 'Finding combinations from your clothes…'}
         {status === 'ready' &&

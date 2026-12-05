@@ -76,7 +76,12 @@ it('retains failed or pending Undo while recovery remains available', () => {
   view.rerender(<WearUndoNotice {...props} recovery={false} pending />);
   tick(30000);
   expect(props.onDismiss).not.toHaveBeenCalled();
-  expect(screen.getByRole('button', { name: 'Undoing…' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Undoing…' })).toHaveAttribute(
+    'aria-disabled',
+    'true',
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Undoing…' }));
+  expect(props.onUndo).not.toHaveBeenCalled();
   view.rerender(<WearUndoNotice {...props} recovery={false} />);
   tick(10000);
   expect(props.onDismiss).toHaveBeenCalledOnce();

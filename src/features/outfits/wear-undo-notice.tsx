@@ -76,11 +76,10 @@ export function WearUndoNotice({
       </p>
       <Button
         variant="outline"
-        disabled={!event.undone && (disabled || pending)}
-        aria-disabled={event.undone || undefined}
+        aria-disabled={event.undone || disabled || pending || undefined}
         aria-busy={pending}
         onClick={() => {
-          if (!event.undone) onUndo();
+          if (!event.undone && !disabled && !pending) onUndo();
         }}
       >
         {event.undone ? 'Undone' : pending ? 'Undoing…' : 'Undo'}
