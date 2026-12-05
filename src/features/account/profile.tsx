@@ -162,8 +162,9 @@ function ProfileForm() {
         {message}
       </p>
       <p>
-        Your catalog wardrobe syncs with your account. Personal photos,
-        preferences, wear statistics and account deletion are not enabled yet.
+        Manage your clothes and personal photos in Wardrobe. Save outfit
+        preferences and log wears from Outfits. Wear statistics and account
+        deletion are coming later.
       </p>
       <Link href="/wardrobe">Open your saved wardrobe</Link>
       <Link href="/sign-in">Sign-in and password recovery</Link>

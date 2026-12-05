@@ -269,6 +269,9 @@ test('owner boundaries, foreign Undo, anonymous, altered and expired sessions ca
     await deny(token);
     await page.goto('/profile');
     await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+    await expect(
+      page.getByRole('link', { name: 'Sign in', exact: true }).first(),
+    ).toBeVisible();
     await signIn(page, 1);
     await page.goto('/outfits');
     await expect(page.locator('.wear-notice')).toHaveCount(0);
@@ -281,7 +284,7 @@ test('owner boundaries, foreign Undo, anonymous, altered and expired sessions ca
 test('keyboard-paused Undo, responsive controls and fixed dates survive tag, timezone and removal changes', async ({
   page,
 }, testInfo) => {
-  const { db } = await seed();
+  const { db, user } = await seed();
   await signIn(page);
   await suggest(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -332,6 +335,7 @@ test('keyboard-paused Undo, responsive controls and fixed dates survive tag, tim
       await db
         .from('account_profiles')
         .update({ timezone: 'Pacific/Auckland' })
+        .eq('owner_id', user.id)
         .retry(false)
     ).error,
   ).toBeNull();
