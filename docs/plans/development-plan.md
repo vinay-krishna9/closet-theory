@@ -190,7 +190,7 @@ The later user-approved studio image revision supersedes this task's initial rea
 
 ### WEAR-01 — Wear event and Undo
 
-- Approved #17 implementation: [execution and evidence](WEAR-01-plan.md), [setup and manual browser checks](../technical/wear-logging.md). Local event/API and ranking checkpoints are committed; the user applied the test migration, all eight hosted journeys passed, screenshots were inspected and temporary fixtures were cleaned. Development completion criteria are met; push/main delivery awaits an explicit request. Statistics UI is the next task.
+- Approved #17 implementation: [execution and evidence](WEAR-01-plan.md), [setup and manual browser checks](../technical/wear-logging.md). Local event/API and ranking checkpoints are committed; the user applied the test migration, all eight hosted journeys passed, screenshots were inspected and temporary fixtures were cleaned. Development completion criteria are met; delivery was authorized with “finish #17” on 5 December. See the execution record and issue for merge evidence. Statistics UI is the next task.
 - Transactionally write an outfit wear event and constituent item memberships using operation-level idempotency.
 - Implement the approved timezone and Undo rules; derive totals without independently mutable counters.
 - **Acceptance:** double clicks/retries do not duplicate an event; explicit separate events follow product rules; Undo is retry-safe and reverses the same event's effects. Failures report actual saved state.

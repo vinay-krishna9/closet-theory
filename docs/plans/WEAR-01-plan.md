@@ -57,3 +57,7 @@ Two earlier runs stopped at test-harness issues, both fixed without weakening as
 The earlier complete **299 unit/component tests**, **70 visitor/worker journeys**, **four real sign-in/API-denial journeys**, isolated SQL/concurrency/date/RLS checks and production build remain valid evidence. After the Profile-copy correction, its interaction test, focused lint/format/types and the final production build passed again.
 
 **#17's development completion criteria are met**, including user browser confirmation and hosted owner/retry/Undo/count/date checks. No remaining setup or fixture approval is needed. The issue stays open for authorized delivery: no push, main merge or deployment was requested or performed. Physical-device/release-wide accessibility/privacy work remains in its existing release scope (#21 and related release issues); statistics is #18.
+
+## Delivery authorization — 5 December
+
+The user subsequently requested “ship it and finish #17,” explicitly authorizing commit/push/PR/main merge, issue completion and the next ready issue's plan. The workflow documentation change is delivered separately. Existing checked code and hosted evidence are reused; required GitHub CI and mergeability are checked before merging, without bypassing protections. Final PR/CI/merge results are recorded in [issue #17](https://github.com/vinay-krishna9/closet-theory/issues/17). No deployment, new migration or fixture execution is included. The next feature's implementation still awaits its plan approval.

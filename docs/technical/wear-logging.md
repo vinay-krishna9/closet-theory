@@ -1,6 +1,6 @@
 # Wear logging setup and checks
 
-WEAR-01 (#17) adds **I wore this** to complete account outfit cards, with per-event Undo. Implementation is on `feat/17-wear-undo`. On 5 December the user confirmed the migration/manual browser flow worked and approved temporary wear fixtures and cleanup. All eight hosted desktop/mobile journeys passed, screenshots were inspected and temporary data/accounts were cleaned up. Development completion criteria are met; push/main delivery has not been requested. See the [execution record](../plans/WEAR-01-plan.md).
+WEAR-01 (#17) adds **I wore this** to complete account outfit cards, with per-event Undo. Implementation is on `feat/17-wear-undo`. On 5 December the user confirmed the migration/manual browser flow worked and approved temporary wear fixtures and cleanup. All eight hosted desktop/mobile journeys passed, screenshots were inspected and temporary data/accounts were cleaned up. Development completion criteria are met. The user authorized delivery with “finish #17” on 5 December; final CI/merge evidence is recorded in [issue #17](https://github.com/vinay-krishna9/closet-theory/issues/17). See the [execution record](../plans/WEAR-01-plan.md).
 
 ## Manual setup: applied to the named test project
 
