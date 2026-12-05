@@ -54,6 +54,7 @@ test('signed-out and invalid-token main-app requests reveal no account data', as
     '/api/account/profile',
     '/api/account/wardrobe',
     '/api/account/outfit-preferences',
+    '/api/account/wears',
     '/api/account/photos/11111111-1111-4111-8111-111111111111?owner=user_other&variant=thumbnail',
   ]) {
     expect((await request.get(path)).status()).toBe(401);
@@ -83,6 +84,7 @@ test('signed-out and invalid-token main-app requests reveal no account data', as
       '/api/account/photos/finish',
       '/api/account/photos/cleanup',
       '/api/account/outfit-preferences',
+      '/api/account/wears',
     ]) {
       const photo = await request.post(path, {
         headers,

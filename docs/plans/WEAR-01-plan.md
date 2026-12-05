@@ -31,3 +31,17 @@ Persistence checkpoint: `1e20890`. Ranking checkpoint: `c069e0b`. Account genera
 Member cards now log neutral/favorite/revealed-disliked outfits without altering preferences. Confirmed events receive separate fixed-date notices and ten-second Undo timers paused for interaction, focus, hidden tabs and unavailable controls. Lost replies retain the same retry operation; later deliberate logs get new operations. Owner changes abort and discard pending private state. Logging acknowledgement is shown before suggestion refresh completes, and refresh failures distinguish saved data from a failed reload. Undo remains valid across filter changes/garment removal.
 
 Interaction checks exposed a preference-focus race: a frame callback could focus a card immediately before React removed it. Restoration now runs after the refreshed cards commit. The unchanged preference focus regression passes together with wear interactions. Formatting, repository lint, TypeScript and all **299 unit/component tests across 46 files passed**, followed by a successful production build. These checks do not replace the pending real-service wear checks or visual review.
+
+UI checkpoint: `f5196f8`; viewport/focus follow-up: `87559b5`. Confirmations and retry errors use a bounded, scrollable viewport region above mobile navigation, so Undo stays visible from lower cards. Unavailable Undo uses guarded `aria-disabled` activation to keep its focused control mounted through pending/confirmed states. The 16 affected interaction tests and targeted lint passed again, and the final production build passed.
+
+## Browser/database evidence and remaining gates — 5 December
+
+- **70 production visitor/worker desktop/mobile journeys passed.** These cover existing visitor browsing/generation/recovery and explicitly do not claim new member wear visual evidence.
+- **Four real sign-in entry/API-denial journeys passed**, including GET/POST `/api/account/wears` for anonymous/altered sessions. No accounts or wear data were created by these checks.
+- **Local wear SQL checks passed again**, including existing preference/wardrobe/import suites and concurrent log/Undo; the disposable container was removed. Docker was initially stopped, so the first rerun could not connect; it passed after the installed engine started.
+- **Eight hosted wear journeys were discovered only**, not executed. The guarded fixture setup and cleanup order are prepared. The obsolete account-paging assertion that members have no wear action was removed because #17 changes that requirement; positive wear assertions live in the new suite.
+- No fixture journal remains. No hosted migration, wear data, remote push/main merge or deployment occurred.
+
+**Issue #17 stays open.** Remaining: user-authorized/manual application of the one new migration to test project `aghsipccmufzdtqwzxey`; separately approved synthetic Clerk/Supabase wear fixtures and cleanup; actual hosted save/retry/Undo/count/date/isolation journeys and inspection of their desktop/mobile screenshots; user browser confirmation. Physical-phone release checks remain deferred to #21. Statistics UI is #18, not a missing #17 implementation.
+
+The [setup/handoff guide](../technical/wear-logging.md) separates checks available before migration from those requiring it, lists exact SQL Editor steps and defines the proposed two-account synthetic fixture scope. AGENTS.md only gains the concrete WEAR-01 commands/lifecycle paragraph; approval rules and product decisions are unchanged.

@@ -100,9 +100,8 @@ test('fewer, exactly six and more than six use persisted clothes, distinct pages
     await expect(
       page.getByRole('region', { name: 'Account benefits' }),
     ).toHaveCount(0);
-    await expect(page.getByRole('button', { name: /I wore this/ })).toHaveCount(
-      0,
-    );
+    // Wear controls now belong to WEAR-01 and depend on its optional migration.
+    // Their positive behavior is checked in wears-live, not this paging suite.
     if (count > 6) {
       const more = page.getByRole('button', { name: 'Show more', exact: true });
       await more.focus();
