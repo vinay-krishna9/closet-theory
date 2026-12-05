@@ -1,12 +1,12 @@
 # Wear logging setup and checks
 
-WEAR-01 (#17) adds **I wore this** to complete account outfit cards, with per-event Undo. Implementation is on `feat/17-wear-undo`. Hosted setup and verification are pending; this is not a completion claim. See the [execution record](../plans/WEAR-01-plan.md).
+WEAR-01 (#17) adds **I wore this** to complete account outfit cards, with per-event Undo. Implementation is on `feat/17-wear-undo`. On 5 December the user confirmed the migration/manual browser flow worked and approved temporary wear fixtures and cleanup. All eight hosted desktop/mobile journeys passed, screenshots were inspected and temporary data/accounts were cleaned up. Development completion criteria are met; push/main delivery has not been requested. See the [execution record](../plans/WEAR-01-plan.md).
 
-## Manual setup: pending
+## Manual setup: applied to the named test project
 
 Target only the user-designated disposable Supabase test project **`aghsipccmufzdtqwzxey`**, with the existing Clerk development integration and verified-email claim. No new dependency, key or bucket is needed.
 
-The new migration has **not** been applied. After authorization:
+The named test project already has this migration. **Do not rerun it there.** For a separately authorized new environment:
 
 1. Open that project's **SQL Editor → New query**.
 2. Paste the entire [202612030001_wear_events.sql](../../supabase/migrations/202612030001_wear_events.sql), including `begin` and `commit`. Run it once. Successful execution normally returns no rows. Do not rerun previous migrations or fragments; retain any error for diagnosis.
@@ -55,4 +55,6 @@ npm.cmd run test:wears:live -- --workers=1
 Remove-Item Env:WEAR_TEST_FIXTURES_APPROVED
 ```
 
-The flag is an execution guard, not authorization. A failed cleanup retains identities/journal for `npm.cmd run test:account:cleanup`. Push, main merge, production changes and deployment are separate actions requiring explicit authorization.
+The flag is an execution guard, not authorization. This fixture scope was approved and executed on 5 December. The full eight-journey run passed after fixing two test-harness issues: waiting for observable Clerk sign-out before another login, and explicitly filtering the synthetic timezone update by owner for Supabase's safe-update guard. Assertions and safeguards were retained. All runs cleaned up their temporary identities/rows; no fixture journal remains. Desktop and 320-pixel mobile sample screenshots were inspected, with visible keyboard focus and clear bottom-navigation spacing. Physical-phone release checks remain #21.
+
+A failed cleanup retains identities/journal for `npm.cmd run test:account:cleanup`. Push, main merge, production changes and deployment are separate actions requiring explicit authorization. There are no remaining setup or test-fixture approvals for this completion review.

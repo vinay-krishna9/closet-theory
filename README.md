@@ -70,7 +70,7 @@ npm.cmd test -- src/lib/outfits src/features/wardrobe/outfit-items.test.ts --rep
 
 The [ENGINE-01 execution record](docs/plans/ENGINE-01-plan.md) documents its API, generation limits, measured examples and repeatable testing steps. The visitor Outfits screen uses this engine through a production-bundled browser worker.
 
-The [OUTFITS-01 execution plan](docs/plans/OUTFITS-01-plan.md) records the visitor allowance of up to three outfits. [OUTFITS-02](docs/plans/OUTFITS-02-plan.md) adds verified account generation from saved active clothes, six initial results and Show more for up to four additional results, capped at the best 10. The shared route includes matching reasons, item details, optional seasonal jackets, photo retry and generation recovery. Configured visitors get actual signup/sign-in links; visitor-only deployments retain the availability notice. Outfit preference controls are implemented and verified on the isolated development services under FEEDBACK-01; [wear logging and Undo](docs/technical/wear-logging.md) are implemented locally under WEAR-01, pending its separate hosted migration and checks.
+The [OUTFITS-01 execution plan](docs/plans/OUTFITS-01-plan.md) records the visitor allowance of up to three outfits. [OUTFITS-02](docs/plans/OUTFITS-02-plan.md) adds verified account generation from saved active clothes, six initial results and Show more for up to four additional results, capped at the best 10. The shared route includes matching reasons, item details, optional seasonal jackets, photo retry and generation recovery. Configured visitors get actual signup/sign-in links; visitor-only deployments retain the availability notice. Outfit preference controls are implemented and verified on the isolated development services under FEEDBACK-01; [wear logging and Undo](docs/technical/wear-logging.md) are implemented locally under WEAR-01, with its test migration applied, all eight hosted journeys passed and temporary fixtures cleaned.
 
 ## Repository map
 
@@ -127,7 +127,7 @@ Account-outfit checks: `npm.cmd run test:outfits:live -- --list` discovers eight
 
 Use the [documentation index](docs/README.md) for document ownership, current delivery status and verification records.
 
-Wear checks: `npm.cmd run test:wears:db` uses a disposable local PostgreSQL container. `npm.cmd run test:wears:live -- --list` discovers eight guarded desktop/mobile journeys without creating fixtures. The [wear setup guide](docs/technical/wear-logging.md) owns the pending manual migration, separate hosted-fixture authorization and browser checks; no new dependency or environment key is needed.
+Wear checks: `npm.cmd run test:wears:db` uses a disposable local PostgreSQL container. `npm.cmd run test:wears:live -- --list` discovers eight guarded desktop/mobile journeys without creating fixtures. The [wear setup guide](docs/technical/wear-logging.md) owns the applied test migration, separately approved hosted-fixture scope and browser checks; no new dependency or environment key is needed.
 
 - [Repository instructions](AGENTS.md)
 - [Design specification](design.md)

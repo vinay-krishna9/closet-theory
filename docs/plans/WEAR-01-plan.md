@@ -42,6 +42,18 @@ UI checkpoint: `f5196f8`; viewport/focus follow-up: `87559b5`. Confirmations and
 - **Eight hosted wear journeys were discovered only**, not executed. The guarded fixture setup and cleanup order are prepared. The obsolete account-paging assertion that members have no wear action was removed because #17 changes that requirement; positive wear assertions live in the new suite.
 - No fixture journal remains. No hosted migration, wear data, remote push/main merge or deployment occurred.
 
-**Issue #17 stays open.** Remaining: user-authorized/manual application of the one new migration to test project `aghsipccmufzdtqwzxey`; separately approved synthetic Clerk/Supabase wear fixtures and cleanup; actual hosted save/retry/Undo/count/date/isolation journeys and inspection of their desktop/mobile screenshots; user browser confirmation. Physical-phone release checks remain deferred to #21. Statistics UI is #18, not a missing #17 implementation.
+At that local handoff, the migration, fixture approval, hosted journeys/visual review and user browser confirmation were still pending. The completion review below supersedes those pending gates. Physical-phone release checks remain deferred to #21. Statistics UI is #18, not a missing #17 implementation.
 
 The [setup/handoff guide](../technical/wear-logging.md) separates checks available before migration from those requiring it, lists exact SQL Editor steps and defines the proposed two-account synthetic fixture scope. AGENTS.md only gains the concrete WEAR-01 commands/lifecycle paragraph; approval rules and product decisions are unchanged.
+
+## Completion review — 5 December
+
+The user reported “works and approve,” confirming the applied test migration/manual browser flow and approving the separately presented temporary Clerk/Supabase wear fixture and cleanup scope. The migration was not rerun.
+
+All **eight hosted journeys passed in one final run** (four desktop, four mobile), covering deliberate versus rapid wears, item/outfit totals, per-event Undo, lost save/Undo replies and receipt replay, cross-account/anonymous/altered/genuinely expired denial, account switching, fixed event-local dates/tags, garment removal, keyboard-paused Undo, touch targets and reduced-motion/320-pixel layout. The synthetic desktop and mobile screenshots were inspected: the notice remains readable and focused, wraps at 320 pixels and clears mobile navigation. Temporary rows/accounts were cleaned after every run and the journal is absent.
+
+Two earlier runs stopped at test-harness issues, both fixed without weakening assertions: immediate re-login raced asynchronous Clerk sign-out, and a fixture timezone update needed an explicit owner WHERE condition for Supabase's safe-update setting. The final complete run passed after those corrections. Browser review also found stale Profile copy claiming implemented features were unavailable; it now points users to wardrobe/photos and outfit preferences/wears while accurately deferring statistics/account deletion. The existing Profile interaction test, focused formatting/lint and TypeScript passed; verification fixes are committed as `a8fb11a`.
+
+The earlier complete **299 unit/component tests**, **70 visitor/worker journeys**, **four real sign-in/API-denial journeys**, isolated SQL/concurrency/date/RLS checks and production build remain valid evidence. After the Profile-copy correction, its interaction test, focused lint/format/types and the final production build passed again.
+
+**#17's development completion criteria are met**, including user browser confirmation and hosted owner/retry/Undo/count/date checks. No remaining setup or fixture approval is needed. The issue stays open for authorized delivery: no push, main merge or deployment was requested or performed. Physical-device/release-wide accessibility/privacy work remains in its existing release scope (#21 and related release issues); statistics is #18.
