@@ -9,6 +9,8 @@ import { seasons, formalities } from '@/features/onboarding/catalog';
 import { generateOutfits, getOutfitPage } from '@/lib/outfits/engine';
 import { accountOutfitLimit } from './account-policy';
 import { preferenceOperation } from './preference-operation';
+import { wearOperation } from './wear-operation';
+import { emptyWearState } from './wear-contract';
 import type { PreferenceMap } from './preference-contract';
 import type { OutfitFilters, OutfitResult } from '@/lib/outfits/types';
 
@@ -20,11 +22,13 @@ export type AccountOutfitResult = Extract<OutfitResult, { ok: true }> & {
   moreAvailable: boolean;
   preferences: PreferenceMap;
   preferencesAvailable: boolean;
+  wearsAvailable: boolean;
 };
 export async function accountOutfitsOperation(
   request: Request,
   identity: Identity | null,
   database: (token: string) => SupabaseClient,
+  clock: () => number = Date.now,
 ) {
   if (!identity) return privateReply(401, { code: 'sign_in_required' });
   if (!identity.verified) return privateReply(403, { code: 'verify_email' });
@@ -103,26 +107,39 @@ export async function accountOutfitsOperation(
     if (!saved.ok && feedback.code !== 'preference_setup_required')
       return privateReply(saved.status, feedback);
     const preferences: PreferenceMap = saved.ok ? feedback.preferences : {};
+    const wearResponse = await wearOperation(
+      new Request(request.url, { method: 'GET' }),
+      identity,
+      database,
+    );
+    const wearData = await wearResponse.json();
+    if (!wearResponse.ok && wearData.code !== 'wear_setup_required')
+      return privateReply(wearResponse.status, wearData);
+    const wears = wearResponse.ok ? wearData : emptyWearState(identity.userId);
+    // One server UTC-day clock keeps successive pages deterministic. A new day
+    // or a changed wear aggregate invalidates their shared snapshot.
+    const now = Math.floor(clock() / 86400000) * 86400000;
     const current = createHash('sha256')
       .update(
         JSON.stringify([
-          'account-outfits-v3-preferences',
+          'account-outfits-v4-wears',
           identity.userId,
           items,
           filters,
           showDisliked,
           preferences,
+          wears,
+          now,
         ]),
       )
       .digest('hex');
     if (snapshot !== null && snapshot !== current)
       return privateReply(409, { code: 'outfit_snapshot_changed' });
-    // History stays empty until wear tracking ships. Preferences are always
-    // loaded from the owner boundary, never accepted from the caller.
+    // History and preferences come only from the verified owner boundary.
     const result = generateOutfits({
       items: toOutfitItems(items),
       filters,
-      now: 0,
+      now,
       preferences: Object.fromEntries(
         Object.entries(preferences).map(([id, value]) => [
           id,
@@ -130,7 +147,7 @@ export async function accountOutfitsOperation(
         ]),
       ),
       showDisliked,
-      history: {},
+      history: wears.history,
     });
     if (!result.ok)
       return privateReply(502, { code: 'invalid_wardrobe_response' });
@@ -150,6 +167,7 @@ export async function accountOutfitsOperation(
       moreAvailable: page.hasMore,
       preferences,
       preferencesAvailable,
+      wearsAvailable: wearResponse.ok,
     } satisfies AccountOutfitResult);
   } catch {
     return privateReply(503, { code: 'suggestions_unavailable' });

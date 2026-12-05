@@ -112,6 +112,9 @@ grant usage on schema storage to authenticated,anon; grant select,insert,update,
     ...(process.argv.includes('--preferences')
       ? ['202612020001_outfit_preferences.sql']
       : []),
+    ...(process.argv.includes('--wears')
+      ? ['202612030001_wear_events.sql']
+      : []),
   ])
     sql(readFileSync(`supabase/migrations/${file}`, 'utf8'));
   sql(readFileSync('tests/integration/visitor-import.sql', 'utf8'));
@@ -153,6 +156,36 @@ insert into public.wardrobe_items(owner_id,id,type_id,name,color,formality,seaso
     );
     console.log(
       'Local outfit preference identity, revisions, replay, rollback, removal and owner checks passed.',
+    );
+  }
+  if (process.argv.includes('--wears')) {
+    sql(readFileSync('tests/integration/wear-events.sql', 'utf8'));
+    const ids =
+      "array['40000000-0000-4000-8000-000000000001','40000000-0000-4000-8000-000000000002','40000000-0000-4000-8000-000000000003']::uuid[]";
+    sql(
+      "update public.wardrobe_items set removed_at=null where owner_id='user_wear_a';",
+    );
+    const prefix = `set role authenticated; select set_config('request.jwt.claims','{"sub":"user_wear_a","email_verified":true}',false);`;
+    const op = randomUUID();
+    await Promise.all(
+      Array.from({ length: 3 }, () =>
+        parallelSql(
+          `${prefix} select public.mutate_wear('${op}','log',${ids},null);`,
+        ),
+      ),
+    );
+    await Promise.all(
+      Array.from({ length: 3 }, () =>
+        parallelSql(
+          `${prefix} select public.mutate_wear('${randomUUID()}','undo',null,'${op}');`,
+        ),
+      ),
+    );
+    sql(
+      `do $$ begin if (select count(*) from public.wear_events where owner_id='user_wear_a' and id='${op}')<>1 or (select count(*) from public.wear_event_items where owner_id='user_wear_a' and event_id='${op}')<>3 or not exists(select 1 from public.wear_events where owner_id='user_wear_a' and id='${op}' and undone_at is not null) then raise exception 'concurrent wear retries repeated side effects'; end if; end $$;`,
+    );
+    console.log(
+      'Local wear event/membership transactions, count/Undo consistency, timezone, historical snapshots, concurrent retries and owner checks passed.',
     );
   }
   const item = {

@@ -27,6 +27,7 @@ const page = (offset = 0, ownerId = 'user_a') => ({
   ownerId,
   preferences: {},
   preferencesAvailable: true,
+  wearsAvailable: false,
   items,
   snapshot: 'a'.repeat(64),
   candidates: generated.candidates.slice(offset, offset + 6),
@@ -151,7 +152,9 @@ it('discards stale paging and requires regeneration instead of showing previous 
   await waitFor(() => expect(result.current.status).toBe('error'));
   expect(result.current.result).toBeNull();
   expect(result.current.retryMore).toBe(false);
-  expect(result.current.error).toContain('wardrobe or preferences changed');
+  expect(result.current.error).toContain(
+    'wardrobe, preferences or wear history changed',
+  );
 });
 it('reconciles all loaded pages to a fresh preference snapshot without duplicate outfits', async () => {
   let changed = false;

@@ -163,6 +163,8 @@ PHOTO-01/02 uses `npm.cmd run photos:prepare` before dev/build for checksum-pinn
 
 FEEDBACK-01 uses `npm.cmd run test:preferences:db` for disposable local SQL checks and `npm.cmd run test:preferences:live -- --list` for read-only journey discovery. Its new hosted migration and fixture execution require separate authorization; see `docs/technical/outfit-preferences.md`. Client preference caches stay owner-keyed in memory and never enter visitor storage; saved preferences persist in Supabase.
 
+WEAR-01 uses `npm.cmd run test:wears:db` for local transaction/count/date/RLS checks and `npm.cmd run test:wears:live -- --list` for read-only journey discovery. The new hosted migration and temporary wear fixture execution require separate authorization; see `docs/technical/wear-logging.md`. Wear notices stay in owner-scoped memory; events and retry receipts persist in Supabase. Statistics UI belongs to STATS-01.
+
 ## Definition of done
 
 A feature is complete when:

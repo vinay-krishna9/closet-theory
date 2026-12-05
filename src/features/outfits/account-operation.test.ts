@@ -6,6 +6,7 @@ import { toOutfitItems } from '@/features/wardrobe/outfit-items';
 import { generateOutfits } from '@/lib/outfits/engine';
 import type { AccountItem } from '@/features/wardrobe/account-contract';
 import { outfitIdentity } from '@/lib/outfits/identity';
+import { emptyWearState, type WearState } from './wear-contract';
 
 const identity = {
   userId: 'user_a',
@@ -48,16 +49,20 @@ function database(
     revision: number;
   }[] = [],
   preferenceError: unknown = null,
+  wears: WearState = emptyWearState(ownerId),
+  wearError: unknown = null,
 ) {
   const rpc = vi.fn((name: string) => ({
     retry: vi.fn().mockResolvedValue(
-      name === 'list_outfit_preferences'
-        ? {
-            data: { ownerId, preferences },
-            error: preferenceError,
-            status: 200,
-          }
-        : { data: { ownerId, items }, error, status: 200 },
+      name === 'read_wear_state'
+        ? { data: wears, error: wearError, status: 200 }
+        : name === 'list_outfit_preferences'
+          ? {
+              data: { ownerId, preferences },
+              error: preferenceError,
+              status: 200,
+            }
+          : { data: { ownerId, items }, error, status: 200 },
     ),
   }));
   const create = vi.fn(() => ({ rpc }) as unknown as SupabaseClient);
@@ -372,4 +377,97 @@ it('returns honest empty/filter outcomes and hides database failures', async () 
   );
   expect(failure.status).toBe(502);
   expect(JSON.stringify(await failure.json())).not.toContain('sensitive');
+});
+
+it('uses saved wear history, restores ranking after Undo and invalidates loaded pages', async () => {
+  const items = clothes(8),
+    now = Date.UTC(2026, 11, 5);
+  const read = async (
+    wears = emptyWearState('user_a'),
+    change = {},
+    clock = now,
+  ) =>
+    accountOutfitsOperation(
+      request(change),
+      identity,
+      database(items, 'user_a', null, [], null, wears).create,
+      () => clock,
+    );
+  const before = await (await read()).json();
+  const worn = before.candidates[0];
+  const ids = Object.values(worn.slots) as string[];
+  const wears: WearState = {
+    ownerId: 'user_a',
+    eventCount: 1,
+    itemCounts: Object.fromEntries(ids.map((id) => [id, 1])),
+    outfitCounts: { [worn.id]: 1 },
+    history: {
+      items: Object.fromEntries(ids.map((id) => [id, now - 7 * 86400000])),
+      outfits: { [worn.id]: now - 7 * 86400000 },
+    },
+  };
+  const after = await (await read(wears)).json();
+  expect(after.wearsAvailable).toBe(true);
+  expect(
+    after.candidates[0].reasons.some(
+      (reason: { code: string }) => reason.code === 'freshness',
+    ),
+  ).toBe(true);
+  expect(
+    before.candidates[0].reasons.some(
+      (reason: { code: string }) => reason.code === 'freshness',
+    ),
+  ).toBe(false);
+  const recent = structuredClone(wears);
+  recent.history.items = Object.fromEntries(ids.map((id) => [id, now]));
+  recent.history.outfits[worn.id] = now;
+  expect((await (await read(recent)).json()).candidates).toEqual(
+    before.candidates,
+  );
+  expect(
+    (await read(wears, { offset: 6, snapshot: before.snapshot })).status,
+  ).toBe(409);
+  const undone = await (await read()).json();
+  expect(undone.candidates).toEqual(before.candidates);
+  expect(undone.snapshot).toBe(before.snapshot);
+  expect(
+    (
+      await read(
+        undefined,
+        { offset: 6, snapshot: before.snapshot },
+        now + 86400000,
+      )
+    ).status,
+  ).toBe(409);
+  expect((await (await read(undefined, {}, now + 12345)).json()).snapshot).toBe(
+    before.snapshot,
+  );
+});
+
+it('allows missing wear setup but surfaces unavailable or foreign history', async () => {
+  const db = (error: unknown, wears = emptyWearState('user_a')) =>
+    database(clothes(8), 'user_a', null, [], null, wears, error).create;
+  const missing = await (
+    await accountOutfitsOperation(request(), identity, db({ code: 'PGRST202' }))
+  ).json();
+  expect(missing.wearsAvailable).toBe(false);
+  expect(missing.candidates).toHaveLength(6);
+  expect(
+    (
+      await accountOutfitsOperation(
+        request(),
+        identity,
+        db({ code: 'NETWORK' }),
+      )
+    ).status,
+  ).toBe(502);
+  expect(
+    (
+      await accountOutfitsOperation(
+        request(),
+        identity,
+        db(null, emptyWearState('user_b')),
+      )
+    ).status,
+  ).toBe(502);
 });

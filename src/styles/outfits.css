@@ -109,6 +109,44 @@
 .outfit-feedback {
   margin-top: var(--space-4);
 }
+
+.wear-updates {
+  position: fixed;
+  z-index: 60;
+  right: var(--page-gutter);
+  bottom: calc(var(--mobile-tabs-height) + var(--space-4));
+  width: min(28rem, calc(100vw - 2 * var(--page-gutter)));
+  max-height: 45dvh;
+  overflow: auto;
+  display: grid;
+  gap: var(--space-3);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  padding: var(--space-3);
+}
+@media (min-width: 768px) {
+  .wear-updates {
+    bottom: var(--space-6);
+  }
+}
+.wear-updates .wear-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: 0;
+}
+.wear-notice p {
+  overflow-wrap: anywhere;
+}
+.wear-notice [aria-disabled='true'] {
+  cursor: default;
+}
+.outfit-card-copy > [data-wear] {
+  margin-top: var(--space-3);
+}
 .outfit-feedback-actions {
   display: flex;
   flex-wrap: wrap;
