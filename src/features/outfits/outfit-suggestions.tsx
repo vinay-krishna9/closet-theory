@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { ChevronDown, SlidersHorizontal } from 'lucide-react';
 import type { OutfitFilters } from '@/lib/outfits/types';
 import { Button } from '@/components/ui/button';
@@ -31,6 +31,8 @@ import { useSuggestions } from './use-suggestions';
 import { useAccountSuggestions } from './use-account-suggestions';
 import { useOutfitPreference } from './use-outfit-preference';
 import { OutfitPreferenceControls } from './outfit-preference-controls';
+import { useOutfitWear } from './use-outfit-wear';
+import { WearUndoNotice } from './wear-undo-notice';
 
 const anyFilters: OutfitFilters = { season: 'Any', formality: 'Any' };
 const outcomeAnnouncements = {
@@ -53,6 +55,10 @@ export function OutfitSuggestions() {
   const [expanded, setExpanded] = useState(false);
   const [showDisliked, setShowDisliked] = useState(false);
   const resultsHeading = useRef<HTMLHeadingElement>(null);
+  const [focusIntent, setFocusIntent] = useState<{
+    id: string;
+    opener?: HTMLElement;
+  } | null>(null);
   const panel = useId();
   const filtersButton = useRef<HTMLButtonElement>(null);
   const appendedStart = useRef<number | null>(null);
@@ -63,6 +69,13 @@ export function OutfitSuggestions() {
     isAccount ? account.userId : null,
     !loaded || !!loadError,
     showDisliked,
+  );
+  // Undo belongs to a confirmed event, so retain it across filter/result changes
+  // and garment removal. Only an account change clears this private state.
+  const wear = useOutfitWear(
+    isAccount ? account.userId : null,
+    saved.refresh,
+    (id, opener) => setFocusIntent({ id, opener }),
   );
   // Keep the reveal control mounted while its new result request is pending.
   // Remember availability only for the current owner, never across accounts.
@@ -101,25 +114,30 @@ export function OutfitSuggestions() {
     ]),
     saved.refresh,
     (id, opener) => {
-      requestAnimationFrame(() => {
-        if (
-          document.activeElement !== opener &&
-          document.activeElement !== document.body
-        )
-          return;
-        if (opener?.isConnected) opener.focus();
-        else {
-          const card = Array.from(
-            document.querySelectorAll<HTMLElement>('.outfit-card'),
-          ).find((element) => element.dataset.outfitId === id);
-          (
-            card?.querySelector<HTMLButtonElement>('[data-preference]') ??
-            resultsHeading.current
-          )?.focus();
-        }
-      });
+      setFocusIntent({ id, opener });
     },
   );
+  // Restore after React commits the refreshed cards, rather than racing that
+  // commit with a frame callback that can focus a soon-to-be-removed button.
+  useLayoutEffect(() => {
+    if (!focusIntent) return;
+    const { id, opener } = focusIntent;
+    if (
+      document.activeElement !== opener &&
+      document.activeElement !== document.body
+    )
+      return;
+    if (opener?.isConnected) opener.focus();
+    else {
+      const card = Array.from(
+        document.querySelectorAll<HTMLElement>('.outfit-card'),
+      ).find((element) => element.dataset.outfitId === id);
+      (
+        card?.querySelector<HTMLButtonElement>('[data-preference]') ??
+        resultsHeading.current
+      )?.focus();
+    }
+  }, [focusIntent]);
   const { suggest, status, result } = isAccount ? saved : visitor;
   useEffect(() => {
     if (!saved.result) {
@@ -179,7 +197,7 @@ export function OutfitSuggestions() {
             aria-expanded={expanded}
             aria-controls={panel}
             onClick={() => setExpanded(!expanded)}
-            disabled={feedback.saving}
+            disabled={feedback.saving || wear.saving}
           >
             <Icon icon={SlidersHorizontal} /> Filters{' '}
             <Icon
@@ -196,7 +214,7 @@ export function OutfitSuggestions() {
           id={panel}
           className="outfit-filter-options"
           hidden={!expanded}
-          inert={feedback.saving}
+          inert={feedback.saving || wear.saving}
         >
           <PictorialOptions
             legend="Season"
@@ -229,6 +247,7 @@ export function OutfitSuggestions() {
             !items.length ||
             status === 'pending' ||
             feedback.saving ||
+            wear.saving ||
             (isAccount && !!loadError)
           }
           aria-busy={status === 'pending'}
@@ -250,7 +269,7 @@ export function OutfitSuggestions() {
                 <input
                   type="checkbox"
                   checked={showDisliked}
-                  disabled={feedback.saving}
+                  disabled={feedback.saving || wear.saving}
                   onChange={(event) => {
                     const reveal = event.target.checked;
                     setShowDisliked(reveal);
@@ -287,6 +306,46 @@ export function OutfitSuggestions() {
         </section>
       )}
       {isAccount && feedback.message && <p role="status">{feedback.message}</p>}
+      {isAccount && saved.result && !saved.result.wearsAvailable && (
+        <p className="wardrobe-inline-note">
+          Wear logging is not available yet. You can still suggest outfits and
+          save preferences when available.
+        </p>
+      )}
+      {isAccount && wear.pending?.action === 'log' && (
+        <p role="status">Saving wear…</p>
+      )}
+      {isAccount && wear.error && (
+        <section role="alert" className="wardrobe-error">
+          <p>{wear.error}</p>
+          {wear.retry && (
+            <Button
+              variant="outline"
+              disabled={wear.saving || feedback.saving}
+              onClick={wear.retrySave}
+            >
+              {wear.retry.action === 'undo' ? 'Retry Undo' : 'Retry wear save'}
+            </Button>
+          )}
+        </section>
+      )}
+      {isAccount &&
+        wear.events.map((event) => (
+          <WearUndoNotice
+            key={event.id}
+            event={event}
+            pending={
+              wear.pending?.action === 'undo' &&
+              wear.pending.eventId === event.id
+            }
+            recovery={
+              wear.retry?.action === 'undo' && wear.retry.eventId === event.id
+            }
+            disabled={wear.saving || feedback.saving || !!wear.retry}
+            onUndo={() => wear.undo(event)}
+            onDismiss={() => wear.dismiss(event.id)}
+          />
+        ))}
       <div className="outfit-announcement" role="status">
         {status === 'pending' && 'Finding combinations from your clothes…'}
         {status === 'ready' &&
@@ -412,25 +471,58 @@ export function OutfitSuggestions() {
                 candidate={candidate}
                 items={byId}
                 feedback={
-                  isAccount && saved.result?.preferencesAvailable ? (
-                    <OutfitPreferenceControls
-                      preference={
-                        feedback.pending?.id === candidate.id
-                          ? feedback.pending.preference
-                          : candidate.preference
-                      }
-                      pending={feedback.pending?.id === candidate.id}
-                      disabled={feedback.saving || status !== 'success'}
-                      onChange={(preference, opener) =>
-                        feedback.choose(
-                          candidate,
-                          preference,
-                          saved.result?.preferences[candidate.id]?.revision ??
-                            0,
-                          opener,
-                        )
-                      }
-                    />
+                  isAccount ? (
+                    <>
+                      {saved.result?.preferencesAvailable && (
+                        <OutfitPreferenceControls
+                          preference={
+                            feedback.pending?.id === candidate.id
+                              ? feedback.pending.preference
+                              : candidate.preference
+                          }
+                          pending={feedback.pending?.id === candidate.id}
+                          disabled={
+                            feedback.saving ||
+                            wear.saving ||
+                            status !== 'success'
+                          }
+                          onChange={(preference, opener) =>
+                            feedback.choose(
+                              candidate,
+                              preference,
+                              saved.result?.preferences[candidate.id]
+                                ?.revision ?? 0,
+                              opener,
+                            )
+                          }
+                        />
+                      )}
+                      {saved.result?.wearsAvailable && (
+                        <Button
+                          variant="outline"
+                          data-wear="log"
+                          disabled={
+                            feedback.saving ||
+                            wear.saving ||
+                            !!wear.retry ||
+                            status !== 'success'
+                          }
+                          onKeyDown={(event) => {
+                            if (
+                              event.repeat &&
+                              ['Enter', ' '].includes(event.key)
+                            )
+                              event.preventDefault();
+                          }}
+                          onClick={(event) => {
+                            if (event.detail <= 1)
+                              wear.log(candidate, event.currentTarget);
+                          }}
+                        >
+                          I wore this
+                        </Button>
+                      )}
+                    </>
                   ) : undefined
                 }
               />
@@ -448,7 +540,9 @@ export function OutfitSuggestions() {
                   appendedStart.current = successful.candidates.length;
                   saved.showMore();
                 }}
-                disabled={status === 'pending' || feedback.saving}
+                disabled={
+                  status === 'pending' || feedback.saving || wear.saving
+                }
                 aria-busy={status === 'pending'}
               >
                 {saved.retryMore && status === 'error'
@@ -478,7 +572,7 @@ export function OutfitSuggestions() {
             </p>
             <p>
               {account.enabled
-                ? 'Your selections transfer after verified sign-in. Save outfit preferences with an account; wear tracking is coming later.'
+                ? 'Your selections transfer after verified sign-in. Save outfit preferences and track wears with an account.'
                 : 'Account access is coming soon. Your selected clothes stay in this browser.'}
             </p>
           </div>

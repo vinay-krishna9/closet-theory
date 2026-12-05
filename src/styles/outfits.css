@@ -109,6 +109,21 @@
 .outfit-feedback {
   margin-top: var(--space-4);
 }
+
+.wear-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-block: var(--space-4);
+}
+.wear-notice p {
+  overflow-wrap: anywhere;
+}
+.outfit-card-copy > [data-wear] {
+  margin-top: var(--space-3);
+}
 .outfit-feedback-actions {
   display: flex;
   flex-wrap: wrap;

@@ -47,6 +47,49 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
+it('logs a neutral outfit, ignores a double-click continuation and offers event-specific Undo', async () => {
+  const service = preferenceService(false, true);
+  render(<OutfitSuggestions />);
+  fireEvent.click(screen.getByRole('button', { name: 'Suggest outfits' }));
+  const buttons = await screen.findAllByRole('button', { name: 'I wore this' });
+  fireEvent.click(buttons[0], { detail: 1 });
+  const undo = await screen.findByRole('button', { name: 'Undo' });
+  await waitFor(() => expect(buttons[0]).toBeEnabled());
+  fireEvent.click(buttons[0], { detail: 2 });
+  expect(service.wearMutations).toHaveLength(1);
+  expect(screen.getByText('2026-12-05')).toHaveAttribute(
+    'dateTime',
+    '2026-12-05',
+  );
+  fireEvent.click(undo);
+  await screen.findByRole('button', { name: 'Undone' });
+  expect(service.wearMutations[1].eventId).toBe(
+    service.wearMutations[0].operationId,
+  );
+});
+
+it('permits a revealed disliked outfit to be worn without changing its preference', async () => {
+  const service = preferenceService(false, true);
+  render(<OutfitSuggestions />);
+  fireEvent.click(screen.getByRole('button', { name: 'Suggest outfits' }));
+  await screen.findAllByRole('button', { name: 'I wore this' });
+  const card = screen.getAllByRole('article')[0];
+  fireEvent.click(within(card).getByRole('button', { name: 'Not for me' }));
+  await screen.findByText('Preference saved. Suggestions updated.');
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Show disliked' }));
+  await screen.findByRole('button', { name: 'Show more' });
+  fireEvent.click(screen.getByRole('button', { name: 'Show more' }));
+  await waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(8));
+  const last = screen.getAllByRole('article').at(-1)!;
+  expect(
+    within(last).getByRole('button', { name: 'Not for me' }),
+  ).toHaveAttribute('aria-pressed', 'true');
+  fireEvent.click(within(last).getByRole('button', { name: 'I wore this' }));
+  await screen.findByRole('button', { name: 'Undo' });
+  expect(service.wearMutations).toHaveLength(1);
+  expect(service.mutations).toHaveLength(1);
+});
+
 it('appends the next account page, moves keyboard focus to new results and hides visitor prompts', async () => {
   const generated = generateOutfits({
     items: toOutfitItems(state.items),
@@ -97,14 +140,38 @@ it('appends the next account page, moves keyboard focus to new results and hides
   expect(screen.getAllByRole('button', { name: 'Favorite' })).toHaveLength(8);
 });
 
-function preferenceService(failOnce = false) {
+function preferenceService(failOnce = false, wearsAvailable = false) {
   const preferences: Record<
     string,
     { preference: 'favorite' | 'neutral' | 'disliked'; revision: number }
   > = {};
   const mutations: Record<string, unknown>[] = [];
+  const wearMutations: Record<string, unknown>[] = [];
   const fetcher = vi.fn(async (url, init) => {
     const body = JSON.parse(init.body);
+    if (url === '/api/account/wears') {
+      wearMutations.push(body);
+      const eventId = body.eventId ?? body.operationId;
+      const original = wearMutations.find(
+        (command) => command.operationId === eventId,
+      )!;
+      return new Response(
+        JSON.stringify({
+          ownerId: 'user_a',
+          operationId: body.operationId,
+          event: {
+            id: eventId,
+            outfitId: JSON.stringify(
+              [...(original.itemIds as string[])].sort(),
+            ),
+            occurredAt: '2026-12-05T12:00:00Z',
+            localDate: '2026-12-05',
+            timezone: 'Europe/Berlin',
+            undone: body.action === 'undo',
+          },
+        }),
+      );
+    }
     if (url === '/api/account/outfit-preferences') {
       mutations.push(body);
       if (failOnce) {
@@ -147,7 +214,7 @@ function preferenceService(failOnce = false) {
         items: state.items,
         preferences,
         preferencesAvailable: true,
-        wearsAvailable: false,
+        wearsAvailable,
         snapshot: 'a'.repeat(64),
         candidates: all.slice(body.offset, end),
         nextOffset: end,
@@ -156,7 +223,7 @@ function preferenceService(failOnce = false) {
     );
   });
   vi.stubGlobal('fetch', fetcher);
-  return { mutations, preferences };
+  return { mutations, preferences, wearMutations };
 }
 it('toggles and clears feedback, hides/reveals dislikes last and restores focus after a card disappears', async () => {
   preferenceService();
