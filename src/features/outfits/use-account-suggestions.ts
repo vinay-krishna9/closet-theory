@@ -36,6 +36,7 @@ function checkedResult(
     !value ||
     value.ok !== true ||
     typeof value.preferencesAvailable !== 'boolean' ||
+    typeof value.wearsAvailable !== 'boolean' ||
     value.ownerId !== owner ||
     !/^[a-f0-9]{64}$/.test(value.snapshot) ||
     (offset > 0 && value.snapshot !== previous?.snapshot) ||
@@ -201,7 +202,7 @@ export function useAccountSuggestions(
             status: 'error',
             retryMore: !changed && more,
             error: changed
-              ? 'Your wardrobe or preferences changed. Choose Suggest outfits again to use the latest saved choices.'
+              ? 'Your wardrobe, preferences or wear history changed. Choose Suggest outfits again to use the latest saved choices.'
               : response.status === 401
                 ? 'Your session ended. Sign in again to suggest outfits.'
                 : 'Suggestions could not be loaded. Your clothes and filters are preserved; retry safely.',
