@@ -165,6 +165,8 @@ FEEDBACK-01 uses `npm.cmd run test:preferences:db` for disposable local SQL chec
 
 WEAR-01 uses `npm.cmd run test:wears:db` for local transaction/count/date/RLS checks and `npm.cmd run test:wears:live -- --list` for read-only journey discovery. The new hosted migration and temporary wear fixture execution require separate authorization; see `docs/technical/wear-logging.md`. Wear notices stay in owner-scoped memory; events and retry receipts persist in Supabase. Statistics UI belongs to STATS-01.
 
+STATS-01 uses `npm.cmd run test:statistics:db` for local count/history/paging/RLS checks and `npm.cmd run test:statistics:live -- --list` for read-only journey discovery. Its additive hosted read RPC and synthetic statistics/media fixtures need separate authorization; see `docs/technical/statistics.md`. Statistics state stays owner-bound in memory and never enters visitor storage; history uses event-time catalog imagery/placeholder instead of private-photo copies.
+
 ## Definition of done
 
 A feature is complete when:

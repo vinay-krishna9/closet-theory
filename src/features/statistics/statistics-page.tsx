@@ -191,7 +191,11 @@ function AccountStatistics({ owner }: { owner: string }) {
       )}
       {value && (
         <>
-          <div className="statistics-summary" aria-label="All-time totals">
+          <div
+            className="statistics-summary"
+            role="group"
+            aria-label="All-time totals"
+          >
             <section className="statistics-panel">
               <h2>Outfit wears</h2>
               <p className="statistics-total">

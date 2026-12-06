@@ -27,3 +27,20 @@ Ten API/contract tests, TypeScript and disposable PostgreSQL checks passed. SQL 
 Read-boundary commit: `6929c3a`. The verified Statistics route/navigation now provides all-time event/item totals, group bars with an equivalent table, active most/least/never-worn lists and fixed-date catalog-only paged history. Removed labels, unknown-catalog placeholders, shared image retry, genuine empty accounts, setup errors and read recovery are distinct. Requests are owner-bound, aborted/cleared on account changes and revalidated on tab focus/revisit. Show more focuses the first newly committed event heading without racing React's commit.
 
 All 19 statistics API/contract/hook/component tests passed, including tab revalidation, A→B→A late responses, snapshot-bound paging, retained last-read/error distinction, missing setup, visitor/unverified denial and keyboard focus. Targeted UI/API/fixture lint passed with zero warnings and TypeScript passed. The earlier test-fixture unused-variable warning was corrected. No hosted migration/fixtures or member-page visual review has run yet.
+
+## Local implementation verification and handoff — 6 December
+
+Page checkpoint: `0eba9ca`. Prepared eight guarded desktop/mobile statistics journeys, including a generated-PNG private-photo removal/history scenario; discovery passed without setup or service writes. Added real auth-entry denial checks for the new API and direct visitor Statistics browser coverage. Documentation/AGENTS.md records concrete commands, one additive function-only migration and exact manual/fixture scope; existing approval rules are unchanged. Final review also removed an unnecessary active-item count cap and gave the totals container an explicit accessible group role.
+
+Actual results:
+
+- Formatting, repository lint (zero warnings) and TypeScript passed. The first complete `npm.cmd run check` stopped at an unused fixture import, which was removed. Its next test phase hit eight unchanged five-second timeouts in existing editor/outfit tests under high worker contention; no assertions or timeouts were weakened.
+- **All 318 unit/component tests across 49 files passed** with `npm.cmd test -- --maxWorkers=2` after reducing worker contention. Default high-parallel execution is not claimed as passing in this environment.
+- **Production build passed**, including `/statistics` and `/api/account/statistics`.
+- **72 desktop/mobile visitor/worker journeys passed**, including no fabricated personal Statistics data/API access for visitors, 320-pixel layout, focus, existing upload workers and recovery regressions.
+- **Four real sign-in/API-denial journeys passed**, including Statistics anonymous/altered-token denial. They create no new accounts/rows/media.
+- Disposable local SQL, count/date/history/paging/RLS and existing photo/preference/wear/wardrobe/import suites passed; the container was removed. No hosted SQL, statistics fixtures or private bucket writes occurred; no fixture journal remains.
+
+**Issue #18 remains open.** The new `202612060001_statistics.sql` has not been applied to test project `aghsipccmufzdtqwzxey`. Required next gates: user/manual migration confirmation; separate approval of two temporary tagged Clerk development accounts, synthetic wardrobe/outfit/preference/wear rows and generated PNG/photo rows/objects in its existing private bucket, with scoped cleanup; eight actual hosted journeys; synthetic member desktop/mobile screenshot/accessibility review; and user browser confirmation. Physical-phone release checks remain #21. No new dependency/key is needed. Push/main merge and deployment are not authorized by “continue.”
+
+The [Statistics setup guide](../technical/statistics.md) gives exact once-only SQL Editor instructions and separates pre-migration visitor/setup checks from post-migration member totals/Undo/removal/history/error/mobile/keyboard checks. Statistics notices and caches are owner-bound in memory; no visitor storage or private-photo copy is introduced.

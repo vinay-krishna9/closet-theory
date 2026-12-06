@@ -81,7 +81,6 @@ export function checkedStatistics(raw: Statistics, owner: string): Statistics {
       [...groups].sort().join() ||
     groups.some((group) => !count(raw.summary.groups[group])) ||
     !Array.isArray(raw.items) ||
-    raw.items.length > 2000 ||
     !Array.isArray(raw.events) ||
     raw.events.length > 20 ||
     !(

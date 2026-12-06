@@ -127,6 +127,8 @@ Account-outfit checks: `npm.cmd run test:outfits:live -- --list` discovers eight
 
 Use the [documentation index](docs/README.md) for document ownership, current delivery status and verification records.
 
+STATS-01 (#18) adds the verified-account Statistics route locally: all-time outfit/item totals, current most/least/never-worn lists and fixed-date catalog-only history. Its new read-only RPC migration and hosted journeys remain pending. See [statistics setup/manual checks](docs/technical/statistics.md). `npm.cmd run test:statistics:db` checks local SQL; `npm.cmd run test:statistics:live -- --list` discovers eight guarded desktop/mobile journeys without creating fixtures. No new dependency or key is required.
+
 Wear checks: `npm.cmd run test:wears:db` uses a disposable local PostgreSQL container. `npm.cmd run test:wears:live -- --list` discovers eight guarded desktop/mobile journeys without creating fixtures. The [wear setup guide](docs/technical/wear-logging.md) owns the applied test migration, separately approved hosted-fixture scope and browser checks; no new dependency or environment key is needed.
 
 - [Repository instructions](AGENTS.md)

@@ -197,6 +197,7 @@ The later user-approved studio image revision supersedes this task's initial rea
 
 ### STATS-01 — All-time statistics and historical display
 
+- Approved #18 local implementation: [execution/checkpoints](STATS-01-plan.md), [setup and manual browser checks](../technical/statistics.md). The additive read RPC is not applied to hosted services; real-service and member-page visual review remain pending.
 - Show outfit wears, item counts and current most/least/never-worn lists with accessible equivalents for charts.
 - Preserve removed-item historical counts/labels with catalog-image fallback; current wardrobe rankings exclude removed items.
 - **Acceptance:** totals match underlying non-undone events; empty history differs from load failure; image replacement/tag edits/removal do not rewrite past event meaning. No date-range controls or invented history.

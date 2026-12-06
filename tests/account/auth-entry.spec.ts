@@ -55,6 +55,7 @@ test('signed-out and invalid-token main-app requests reveal no account data', as
     '/api/account/wardrobe',
     '/api/account/outfit-preferences',
     '/api/account/wears',
+    '/api/account/statistics?expectedOwner=user_other',
     '/api/account/photos/11111111-1111-4111-8111-111111111111?owner=user_other&variant=thumbnail',
   ]) {
     expect((await request.get(path)).status()).toBe(401);
