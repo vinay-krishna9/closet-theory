@@ -5,11 +5,13 @@ export const statsIds = [1, 2, 3, 4].map(
   (n) => `50000000-0000-4000-8000-${String(n).padStart(12, '0')}`,
 );
 export function statisticsFixture(ownerId = 'owner_a', events = 1): Statistics {
-  const garments = ['tshirt', 'jeans', 'sneakers', 'shirt'].map((type, i) => ({
-    ...defaultGarment(type as 'tshirt'),
-    id: statsIds[i],
-    revision: 1,
-  }));
+  const garments = (['tshirt', 'jeans', 'sneakers', 'shirt'] as const).map(
+    (type, i) => ({
+      ...defaultGarment(type),
+      id: statsIds[i],
+      revision: 1,
+    }),
+  );
   return {
     ownerId,
     snapshot: 'a'.repeat(64),
@@ -26,12 +28,10 @@ export function statisticsFixture(ownerId = 'owner_a', events = 1): Statistics {
       timezone: 'America/New_York',
       localDate: '2026-12-05',
       undone: false,
-      items: garments
-        .slice(0, 3)
-        .map(({ revision: _revision, ...garment }) => ({
-          garment,
-          removed: false,
-        })),
+      items: garments.slice(0, 3).map((garment) => ({
+        garment,
+        removed: false,
+      })),
     })),
     nextCursor: null,
   };

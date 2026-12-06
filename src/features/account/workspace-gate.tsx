@@ -51,7 +51,9 @@ export function WorkspaceGate({ children }: { children: ReactNode }) {
   if (
     !account.userId ||
     !account.verified ||
-    ['/profile', '/wardrobe', '/quick-add', '/outfits'].includes(pathname)
+    ['/profile', '/wardrobe', '/quick-add', '/outfits', '/statistics'].includes(
+      pathname,
+    )
   )
     return <>{children}</>;
   return (
