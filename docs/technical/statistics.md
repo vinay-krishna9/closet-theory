@@ -1,12 +1,12 @@
 # Statistics setup and browser checks
 
-STATS-01 (#18) implements the approved all-time Statistics page locally on `feat/18-all-time-statistics`. The new hosted read RPC has not been applied and the prepared hosted journeys have not run. Member-page visual review and real-service verification remain pending. See the [execution record](../plans/STATS-01-plan.md).
+STATS-01 (#18) implements the approved all-time Statistics page on `feat/18-all-time-statistics`, prepared for delivery in draft PR #41. On 7 December the user confirmed the read RPC migration was already applied to the named test project. The prepared hosted journeys have not run; fixture/media approval and member-page visual/service verification remain pending. See the [execution record](../plans/STATS-01-plan.md).
 
-## Manual migration: pending
+## Manual migration: applied to the named test project
 
 Target only the user-designated disposable Supabase test project **`aghsipccmufzdtqwzxey`**, with the existing Clerk development integration and previously applied photo/preference/wear migrations. No new key, dependency, bucket or table is needed.
 
-After authorization, in that project's **SQL Editor → New query**, paste the entire [202612060001_statistics.sql](../../supabase/migrations/202612060001_statistics.sql), including `begin`/`commit`, and run it **once**. Success normally returns no rows. Do not rerun previous migrations or fragments; retain any error for diagnosis. Restart `npm.cmd run dev` if necessary.
+The named test project already has [202612060001_statistics.sql](../../supabase/migrations/202612060001_statistics.sql). **Do not rerun it there.** For a separately authorized new environment, paste the entire migration into **SQL Editor → New query**, including `begin`/`commit`, and run it once. Success normally returns no rows. Do not rerun previous migrations or fragments; retain any error for diagnosis. Restart `npm.cmd run dev` if necessary.
 
 This additive migration creates only `read_statistics(uuid,text)` and its authenticated execute grant. It reads through verified-owner/RLS boundaries in one database statement snapshot; it creates no data, writes no counters and changes no photo retention. New history pages are bounded at 20 events and require an owner/data snapshot and a valid event cursor. Log/Undo, edits, photo replacement and removal invalidate stale pages. No service credentials are exposed.
 

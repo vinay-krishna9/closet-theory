@@ -48,3 +48,7 @@ The [Statistics setup guide](../technical/statistics.md) gives exact once-only S
 ## Delivery request — 6 December
 
 The user requested “ship it,” authorizing commit/push/PR/merge and issue handling when completion criteria are met. The existing checked implementation is prepared for remote review and required CI without rerunning unchanged local tests. Keep the PR in draft and #18 open until the migration is confirmed, the separately approved statistics/media fixtures and hosted journeys run, and member desktop/mobile visual/manual acceptance is recorded. The finish-command rules do not extend delivery authorization to new hosted migrations or data/media changes. No such hosted action is performed by this delivery request.
+
+## Migration confirmation — 7 December
+
+The user confirmed “I did the migration already” for the Statistics read RPC in test project `aghsipccmufzdtqwzxey`. Record it as applied; do not rerun the migration or ask for migration confirmation again. The existing delivery authorization remains valid. The only approval still needed before the prepared service run is the separately named temporary statistics/media fixture and cleanup scope. No fixtures or connected-service writes have been run in response to migration confirmation alone. Draft PR #41 stays open until hosted acceptance and member visual review are verified; no further merge authorization is required once those gates pass.
