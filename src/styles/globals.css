@@ -4,6 +4,7 @@
 @import './selection-tiles.css';
 @import './wardrobe.css';
 @import './outfits.css';
+@import './statistics.css';
 @import './account.css';
 
 @theme inline {

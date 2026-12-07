@@ -79,12 +79,7 @@ export function AppShell({
       else root.style.removeProperty('--mobile-tabs-height');
     };
   }, []);
-  const links =
-    mode === 'account'
-      ? accountLinks.filter(
-          (link) => !account.enabled || link.href !== '/statistics',
-        )
-      : visitorLinks;
+  const links = mode === 'account' ? accountLinks : visitorLinks;
   function navigation(mobile: boolean) {
     return links.map(({ href, label, icon }) => (
       <Link

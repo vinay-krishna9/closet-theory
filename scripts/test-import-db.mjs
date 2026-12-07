@@ -115,9 +115,18 @@ grant usage on schema storage to authenticated,anon; grant select,insert,update,
     ...(process.argv.includes('--wears')
       ? ['202612030001_wear_events.sql']
       : []),
+    ...(process.argv.includes('--statistics')
+      ? ['202612060001_statistics.sql']
+      : []),
   ])
     sql(readFileSync(`supabase/migrations/${file}`, 'utf8'));
   sql(readFileSync('tests/integration/visitor-import.sql', 'utf8'));
+  if (process.argv.includes('--statistics')) {
+    sql(readFileSync('tests/integration/statistics.sql', 'utf8'));
+    console.log(
+      'Local statistics totals, snapshots, cursor paging, removal/date retention and owner denial passed.',
+    );
+  }
   if (process.argv.includes('--wardrobe'))
     sql(readFileSync('tests/integration/synced-wardrobe.sql', 'utf8'));
   if (process.argv.includes('--photos')) {

@@ -1,0 +1,181 @@
+.statistics-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-block: var(--space-6);
+}
+.statistics-toolbar > p {
+  font-weight: 600;
+}
+.statistics-loading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.statistics-panel {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  padding: var(--space-6);
+  background: var(--surface);
+  margin-block: var(--space-6);
+  min-width: 0;
+}
+.statistics-summary,
+.statistics-rankings {
+  display: grid;
+  gap: var(--space-6);
+}
+.statistics-summary .statistics-panel,
+.statistics-rankings .statistics-panel {
+  margin: 0;
+}
+.statistics-summary h2 {
+  font-size: var(--text-card);
+}
+.statistics-total {
+  font-size: var(--text-page);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  margin-block: var(--space-3);
+}
+.statistics-items {
+  list-style: none;
+  padding: 0;
+}
+.statistics-items li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+.statistics-items strong {
+  font-variant-numeric: tabular-nums;
+}
+.statistics-bars {
+  margin-block: var(--space-6);
+  display: grid;
+  gap: var(--space-3);
+}
+.statistics-bars > div {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr) 3rem;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--text-meta);
+  font-variant-numeric: tabular-nums;
+}
+.statistics-bar-track {
+  height: var(--space-3);
+  background: var(--canvas);
+}
+.statistics-bar-track > span {
+  display: block;
+  height: 100%;
+  background: var(--primary);
+}
+.statistics-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.statistics-table caption {
+  text-align: left;
+  color: var(--muted-foreground);
+  font-size: var(--text-meta);
+  margin-bottom: var(--space-3);
+}
+.statistics-table th,
+.statistics-table td {
+  text-align: left;
+  padding-block: var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+.statistics-table td,
+.statistics-table th:last-child {
+  text-align: right;
+}
+.statistics-history,
+.statistics-history ul {
+  list-style: none;
+  padding: 0;
+}
+.statistics-history > li {
+  border-top: 1px solid var(--border);
+  padding-block: var(--space-6);
+}
+.statistics-history h3 {
+  font-size: var(--text-card);
+  overflow-wrap: anywhere;
+}
+.statistics-history ul > li {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+  margin-top: var(--space-4);
+}
+.statistics-history h4 {
+  font-size: var(--text-body);
+  margin: 0;
+}
+.statistics-history p {
+  font-size: var(--text-meta);
+  color: var(--muted-foreground);
+  overflow-wrap: anywhere;
+}
+.statistics-photo {
+  height: 120px;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: var(--radius-control);
+  background: var(--canvas);
+}
+.statistics-photo .garment-photo {
+  height: 100%;
+}
+.statistics-photo .ui-button {
+  padding: var(--space-1);
+  font-size: var(--text-label);
+  max-width: 100%;
+  min-width: 0;
+}
+.statistics-placeholder {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  gap: var(--space-2);
+  font-size: var(--text-label);
+}
+.statistics-history .statistics-removed {
+  font-weight: 600;
+  color: var(--foreground);
+}
+@media (min-width: 768px) {
+  .statistics-summary,
+  .statistics-rankings {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 359px) {
+  .statistics-panel {
+    padding: var(--space-4);
+  }
+  .statistics-history ul > li {
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+  .statistics-photo {
+    height: 96px;
+  }
+  .statistics-bars > div {
+    grid-template-columns: 5rem minmax(0, 1fr) 2rem;
+    gap: var(--space-2);
+  }
+}
