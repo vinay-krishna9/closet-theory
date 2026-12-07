@@ -334,13 +334,15 @@ test('empty/error recovery, expanded never-worn list, responsive keyboard/table 
   ).toBeNull();
   await page.getByRole('button', { name: 'Refresh statistics' }).click();
   await totals(page, 1, 3);
-  const expand = page.getByRole('button', {
-    name: /Show all .* never-worn items/,
-  });
+  const neverWorn = page
+    .getByRole('heading', { name: 'Never worn', exact: true })
+    .locator('..');
+  const expand = neverWorn.getByRole('button');
   await expand.focus();
   await page.keyboard.press('Enter');
   await expect(expand).toHaveAttribute('aria-expanded', 'true');
   await expect(expand).toBeFocused();
+  await expect(neverWorn.locator('li')).toHaveCount(8);
   await page.route(
     '**/api/account/statistics?**',
     (route) =>
@@ -352,10 +354,11 @@ test('empty/error recovery, expanded never-worn list, responsive keyboard/table 
     { times: 1 },
   );
   await page.getByRole('button', { name: 'Refresh statistics' }).click();
-  await expect(page.getByRole('alert')).toContainText('could not be loaded');
+  const statisticsError = page.getByRole('main').getByRole('alert');
+  await expect(statisticsError).toContainText('could not be loaded');
   await page.getByRole('button', { name: 'Retry statistics' }).click();
   await totals(page, 1, 3);
-  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(statisticsError).toHaveCount(0);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   if (testInfo.project.name === 'mobile')
     await page.setViewportSize({ width: 320, height: 740 });
