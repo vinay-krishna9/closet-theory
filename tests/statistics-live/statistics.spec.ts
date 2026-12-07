@@ -357,6 +357,9 @@ test('empty/error recovery, expanded never-worn list, responsive keyboard/table 
   const statisticsError = page.getByRole('main').getByRole('alert');
   await expect(statisticsError).toContainText('could not be loaded');
   await page.getByRole('button', { name: 'Retry statistics' }).click();
+  await expect(
+    page.getByRole('button', { name: 'Refresh statistics' }),
+  ).toBeEnabled();
   await totals(page, 1, 3);
   await expect(statisticsError).toHaveCount(0);
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -365,6 +368,9 @@ test('empty/error recovery, expanded never-worn list, responsive keyboard/table 
   await page
     .getByRole('heading', { name: 'Your wear statistics' })
     .scrollIntoViewIfNeeded();
+  await expect(
+    page.getByRole('button', { name: 'Refresh statistics' }),
+  ).toBeEnabled();
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,

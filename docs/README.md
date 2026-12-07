@@ -67,4 +67,4 @@ Background-removal prototype links and feasibility limitations are recorded in t
 
 [WEAR-01 execution](plans/WEAR-01-plan.md) tracks issue #17's approved implementation and actual checks. [Wear setup and browser checks](technical/wear-logging.md) describes the user-applied test migration, separately approved fixture scope and manual save/Undo flow. Statistics UI remains #18.
 
-[STATS-01 execution](plans/STATS-01-plan.md) tracks approved #18 implementation/checkpoints. [Statistics setup and browser checks](technical/statistics.md) describes the unapplied read RPC migration, proposed synthetic fixture/media scope, manual totals/history checks and remaining visual/service gates.
+[STATS-01 execution](plans/STATS-01-plan.md) tracks approved #18 implementation/checkpoints. [Statistics setup and browser checks](technical/statistics.md) describes the applied read RPC migration, approved synthetic fixture/media checks and cleanup, manual totals/history checks and passing member visual/service evidence.

@@ -1,6 +1,6 @@
 # Statistics setup and browser checks
 
-STATS-01 (#18) implements the approved all-time Statistics page on `feat/18-all-time-statistics`, prepared for delivery in draft PR #41. On 7 December the user confirmed the read RPC migration was already applied to the named test project. The prepared hosted journeys have not run; fixture/media approval and member-page visual/service verification remain pending. See the [execution record](../plans/STATS-01-plan.md).
+STATS-01 (#18) implements the approved all-time Statistics page, delivered through PR #41 after required CI. On 7 December the user confirmed the applied test migration and separately approved temporary statistics/media fixtures and cleanup. All eight hosted desktop/mobile journeys passed, synthetic screenshots were inspected and every run cleaned up its temporary accounts/rows/images. Development completion criteria are met; deployment and physical-phone release acceptance remain separate. See the [execution record](../plans/STATS-01-plan.md) and [PR #41](https://github.com/vinay-krishna9/closet-theory/pull/41) for final delivery status.
 
 ## Manual migration: applied to the named test project
 
@@ -49,4 +49,6 @@ npm.cmd run test:statistics:live -- --workers=1
 Remove-Item Env:STATISTICS_TEST_FIXTURES_APPROVED
 ```
 
-The flag is an execution guard, not authorization. #17's wear-fixture approval is not reused for these new checks/media writes. Cleanup retains guarded identities/journal if any rows/objects remain; use `npm.cmd run test:account:cleanup` to resume. No push/main merge, production migration or deployment is included in plan approval.
+The flag is an execution guard, not authorization. The user explicitly approved this scope on 7 December; #17's wear-fixture permission was not reused. All eight distinct desktop/mobile journeys passed across the complete and focused runs. Two test-only locator errors were corrected without weakening assertions: the Never worn button changes its label after expansion, and Next.js also has a route-announcer alert outside the page. Focused visual reruns additionally wait for completed retry/refresh before capture; both passed. Synthetic desktop and 320-pixel mobile summary/history captures were inspected. No fixture journal remains; scoped rows, accounts and private image objects were cleaned after every run.
+
+Cleanup retains guarded identities/journal if any rows/objects remain; use `npm.cmd run test:account:cleanup` to resume. The user's existing “ship it” authorizes PR delivery after verification. No remaining setup/fixture approval is needed for #18. Production migration, deployment and #21 physical-phone acceptance remain separately authorized release work.
